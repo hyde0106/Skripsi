@@ -1,0 +1,37 @@
+# Ignore LaTeX build files
+*.aux
+*.log
+*.bbl
+*.blg
+*.brf
+*.toc
+*.lof
+*.lot
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.run.xml
+*.xdv
+*.nav
+*.snm
+*.vrb
+
+# Ignore temp files
+*.tmp
+*.bak
+
+# Ignore generated PDFs (kalo ga mau ikut push)
+*.pdf
+
+# Ignore editor settings
+.vscode/
+.idea/
+
+# Ignore OS junk
+.DS_Store
+Thumbs.db
+
+# Allow only tex + bib
+# !*.tex
+# !*.bib

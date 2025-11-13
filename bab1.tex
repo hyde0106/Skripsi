@@ -1,0 +1,88 @@
+\chapter{PENDAHULUAN}
+
+\section{Latar Belakang}
+Dalam beberapa dekade terakhir, perkembangan teknologi digital terjadi dengan sangat cepat dalam otomasi dan konektivitas, namun sekaligus memperluas permukaan serangan (\textit{sirface attack}) di dunia siber. Serangan modern sering kali bekerja secara diam-diam, seperti \textit{data exfiltration}, pemindaian sistem, atau komunikasi tersembunyi dengan \textit{command-and-control server}, sehingga sulit dideteksi tanpa bantuan sistem otomatis. Dalam konteks ini, \textit{Intrusion Detection System} (IDS) menjadi komponen penting untuk mengenali aktivitas mencurigakan dalam lalu lintas jaringan.
+
+Laporan industri menunjukkan tren ancaman yang terus meningkat, misalnya laporan IBM, kejahatan siber diperkirakan akan merugikan ekonomi dunia sebesar USD 10.5 triliun per tahun pada tahun 2025~\cite{ref10}, sementara studi Accenture (\textit{State of Cybersecurity Resilience 2025})mencatat lonjakan serangan sebesar 75\% dari satu tahun terakhir~\cite{ref15}. Kondisi ini menegaskan perlunya sistem deteksi yang lebih adaptif dan semi-otomatis untuk membantu operator menghadapi kompleksitas serangan modern. \textit{Security AI} mampu menurunkan biaya dan mempercepat deteksi insiden, serta menawarkan sistem semi-otomatis yang memadukan mesin dan pengawasan manusia.
+
+IDS konvensional memiliki keterbatasan. Pendekatan berbasis \textit{signature} hanya efektif untuk ancaman yang sudah diketahui. Sedangkan IDS berbasis anomali rawan menghasilkan tingkat \textit{false positive} yang tinggi. Oleh karena itu, pendekatan \textit{hybrid} memiliki potensi untuk meningkatkan ketahanan deteksi~\cite{ref4}. Salah satu kerangka kerja populer adalah Zeek, yang dapat menghasilkan log berisi konteks koneksi dan protokol (mis. conn.log, dns.log, notice.log, weird.log) untuk analisis lanjutan.
+
+Seiring kemajuan \textit{Large Language Models} (LLMs), kemampuan \textit{contextual reasoning} kini dapat dimanfaatkan di luar tugas bahasa murni, termasuk interpretasi log jaringan dan peringkasan insiden. Namun, integreasi LLM dalam domain keamanan harus mempertimbangkan aspek keandalan dan risiko \textit{hallucination}. Studi evaluasi \textit{trustworthiness}~\cite{ref6} menunjukkan perlunya keseimbangan antara \textit{fairness}, \textit{robustness}, dan \textit{explainability} ketika model digunakan pada sistem sensitif seperti IDS.
+
+Beberapa penelitian telah mengeksplorasi pemanfaatkan LLM untuk mendeteksi pola serangan baru dan bahkan menghasilkan skrip deteksi secara otomatis~\cite{ref5, ref1}. Meski demikian, implementasi penuh menghadapi tantangan dari sisi keluaran dan kontrol operasional. Oleh karena itu, penelitian ini mengusulkan pendekatan \textit{hybrid interpretable IDS} yang memadukan Zeek sebagai generator log dengan LLM open-source sebagai pengambil keputusan dan penyusun saran aturan deteksi, dengan penerapan skrip dilakukan secara manual sebagai mitigasi risiko.
+
+\section{Rumusan Penelitian}
+\noindent Berdasarkan latar belakang yang telah dijelaskan, penelitian ini diarahkan untuk menjawab pertanyaan-pertanyaan berikut:
+\begin{enumerate}
+	\item Bagaimana merancang \textit{pipeline} integrasi antara Zeek dan Large Language Model (LLM) \textit{open-source} dalam mode \textit{zero-shot} untuk menghasilkan ringkasan insiden dan saran skrip deteksi yang dapat direview oleh operator?
+	\item Sejauh mana pendekatan \textit{hybrid} (Zeek sebagai sumber log + LLM sebagai anotator) dapat membantu mengklasifikasikan potongan log menjadi kategori \textit{benign}, \textit{known attack}, atau \textit{suspected/unseen attack} pada skenario terkontrol?
+	\item Bagaimana output LLM (ringkasan dan saran skrip) dapat diproses dan diformat sehingga mudah direview dan diterapkan secara manual ke Zeek oleh operator?
+	\item Bagaimana performa prototipe yang diusulkan dibandingkan baseline \textit{Zeek only} dari segi \textit{detection rate} untuk kasus \textit{known attacks} dan kemampuan menandai kasus \textit{unseen attacks} (evaluasi per kasus serta penilaian kualitatif terhadap kualitas penjelasan)?
+\end{enumerate}
+
+\section{Tujuan Penelitian}
+\noindent Tujuan dari penelitian ini adalah:
+\begin{enumerate}
+	\item Mendesain dan mengimplementasikan \textit{pipeline proof-of-concept} yang menghubungkan Zeek dengan LLM \textit{open-source} (mode \textit{zero-shot}) untuk menghasilkan output berupa ringkasan insiden dan saran skrip Zeek.
+	\item Mengembangkan \textit{template prompt} dan mekanisme \textit{post-processing} yang menghasilkan output terstruktur berisi ringkasan singkat, entitas penting (attacker IP, victim IP, port), tipe indikasi serangan, dan saran skrip Zeek.
+	\item Mengevaluasi kemampuan pipeline pada tiga skenario terkontrol (\textit{benign, known attack, unseen attack}) dengan metrik sederhana: \textit{detection rate} untuk \textit{known attacks}, persentase kasus \textit{unseen} yang ditandai sebagai \textit{suspicious}, serta penilaian kualitatif terhadap kejelasan output LLM.
+	\item Menyediakan artefak demo sebagai bukti konsep fungsional.
+\end{enumerate}
+
+\section{Batasan Penelitian}
+\noindent Penelitian ini memiliki batasan sebagai berikut:
+\begin{enumerate}
+	\item LLM yang digunakan bersifat \textit{open-source} dan dijalankan dalam mode \textit{zero-shot}.
+	\item LLM berperan sebagai \textit{annotator} dan pemberi saran skrip, bukan sebagai detektor primer yang melakukan tindakan otomatis (mis. \textit{blocking}).
+	\item Saran skrip yang dihasilkan oleh LLM direview dan dipasang secara manual oleh operator pada lingkungan uji. Otomatisasi penerapan skrip tidak termasuk dalam cakupan saat ini.
+	\item Evaluasi dilakukan dalam skenario terkontrol menggunakan \textit{replayed pcap} dan berfokus pada \textit{detection rate} per kasus serta kualitas penjelasan output.
+\end{enumerate}
+
+\section{Metodologi Penelitian}
+\noindent Metodologi penelitian yang digunakan adalah sebagai berikut:
+\begin{enumerate}
+	\item \textbf{Studi Literatur:}
+	\begin{enumerate}
+		\item [a.] Mengkaji konsep dasar \textit{Intrusion Detection System} (IDS) seperti \textit{network-based} dan \textit{host-based}, serta metode deteksi seperti \textit{signature-based} dan \textit{anomaly-based}.
+		\item [b.] Mempelajari riset terkini mengenai penggunaan \textit{Large Language Model} (LLM) untuk keamanan siber, termasuk kelebihan, kekurangan, dan celah penelitian yang masih terbuka.
+		\item [c.] Mengkaji \textit{tool} IDS seperti Zeek (\textit{log-based, scriptable}) dan perbandingannya dengan IDS konvensional.
+	\end{enumerate}
+	\item \textbf{Perancangan Sistem:}
+	\begin{enumerate}
+		\item [a.] Komponen utama sistem mencakup:
+		\begin{itemize}
+			\item sebagai \textit{network traffic analyzer}, generator log, dan \textit{rule-based detector} awal. Zeek memproses file pcap dan menghasilkan log untuk konteks.
+			\item LLM \textit{open-source} untuk \textit{contextual reasoning} dan \textit{explainability}.
+			\item Modul fusi berbasis Python untuk menggabungkan hasil Zeek dan analisis LLM untuk melakukan:
+			\begin{enumerate}
+				\item Normalisasi dan \textit{chunking} log Zeek menjadi potongan input yang sesuai untuk LLM.
+				\item Pembuatan prompt (prompt template).
+				\item Pengiriman prompt ke LLM.
+				\item Post-processing dan agregasi keluaran LLM bersama hasil Zeek untuk menghasilkan \textit{final decision} berupa alert terstruktur (JSON) dan saran skrip.
+			\end{enumerate}
+		\end{itemize}
+	\item[b.] \textbf{Alur data singkat (end-to-end)}
+	\begin{itemize}
+		\item Capture pcap $\rightarrow$ Zeek $\rightarrow$ logs (conn/http/dns/notice).
+		\item Parser normalizes logs $\rightarrow$ chunking (mis. 11–14 baris) $\rightarrow$ prompt builder.
+		\item Prompt $\rightarrow$ LLM (zero-shot) $\rightarrow$ LLM output (JSON-like).
+		\item Modul fusi melakukan verifikasi dasar (syntax check pada snippet Zeek, fuzzy matching entitas) $\rightarrow$ hasil masuk ke dashboard.
+		\item Operator mereview saran skrip di dashboard $\rightarrow$ jika disetujui, operator memasang skrip secara manual ke konfigurasi Zeek di lingkungan uji.
+	\end{itemize}
+	\end{enumerate}
+	\item \textbf{Implementasi dan Evaluasi:}
+	\begin{enumerate}
+		\item [a.] Implementasi dilakukan dalam lingkungan virtual (VM dan WSL) dengan data \textit{replayed pcap}.
+		\item [b.] Evaluasi dilakukan berdasarkan tiga kategori skenario: \textit{benign, known attack, unseen attack}.
+	\end{enumerate}
+\end{enumerate}
+
+\section{Sistematika Penulisan}
+\noindent Sistematika penulisan laporan penelitian ini adalah sebagai berikut:
+\begin{itemize}
+	\item \textbf{BAB 1 PENDAHULUAN}: Berisi latar belakang, rumusan penelitian, tujuan, batasan, metodologi, dan sistematika penulisan.
+	\item \textbf{BAB 2 TINJAUAN PUSTAKA}: Membahas teori dan penelitian terdahulu yang relevan, termasuk konsep keamanan jaringan, IDS, dan LLM.
+	\item \textbf{BAB 3 PERANCANGAN SISTEM IDS BERBASIS LLM}: Mendeskripsikan arsitektur sistem, alur kerja pipeline, serta rancangan skenario uji coba model.
+	\item \textbf{BAB 4 IMPLEMENTASI DAN PENGUJIAN}: Menjelaskan implementasi sistem, hasil pengujian, dan analisis hasil.
+	\item \textbf{BAB 5 PENUTUP}: Berisi kesimpulan dan saran untuk penelitian selanjutnya.
+\end{itemize}

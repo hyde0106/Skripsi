@@ -1,0 +1,51 @@
+\chapter{TINJAUAN PUSTAKA}
+
+\section{Intrusion Detection System (IDS)}
+\textit{Intrusion Detection System} adalah sistem yang dirancang untuk memantau lalu lintas jaringan dan aktivitas pada perangkat dalam jaringan, dengan tujuan mengidentifikasi perilaku mencurigakan atau pelanggaran terhadap kebijakan keamanan yang telah ditetapkan~\cite{ref17}. IDS membantu mempercepat dan mengotomatisasi deteksi ancaman pada jaringan dengan cara memberikan peringatan terhadap adanya gangguan pada jaringan kepada administrator jaringan atau alat keamanan terpusat lainnya~\cite{ref12}. Namun IDS umumnya tidak melakukan tindakan pencegahan terhadap suatu serangan, melainkan hanya memberikan peringatan.
+
+IDS bekerja dengan menganalisis data yang melintasi jaringan untuk mengenali pola atau indikator dari aktivitas abnormal. IDS membandingkan aktivitas jaringan dengan kumpulan aturan (\textit{ruleset}) dan pola serangan (\textit{signature}) yang telah ditentukan sebelumnya. Jika ditemukan kecocokan, sistem akan menghasilkan peringatan agar dapat dilakukan tindakan mitigasi lebih lanjut oleh administrator jaringan.
+
+Efektivitas IDS tidak hanya ditentukan oleh metode deteksi yang digunakan, tetapi juga oleh lokasi penempatannya di jaringan. IDS dapat diimplementasikan sebagai perangkat lunak yang diinstalasi pada endpoint, perangkat keras khusus yang terhubung ke jaringan, atau layanan berbasis \textit{cloud} (\textit{cloud-based} IDS). Lokasi penempatan IDS sangat menentukan efektivitasnya. Posisi yang umum digunakan adalah di belakang firewall, untuk memastikan visibilitas penuh terhadap lalu lintas jaringan yang melewati perimeter sistem.
+
+Meskipun umumnya IDS ditempatkan di belakang firewall, dalam beberapa skenario tertentu, IDS ditempatkan di luar firewall untuk mendeteksi ancaman yang berasal langsung dari internet, seperti \textit{port scanning} dan \textit{network mapping}~\cite{ref17}. IDS di posisi ini umumnya bekerja pada lapisan 4 hingga 7 dalam model OSI dan menggunakan \textit{signature-based detection method} untuk mengenali pola serangan yang telah dikenal sebelumnya~\cite{ref17}.
+
+\subsection{Network-based Intrusion Detection System}
+\textit{Network-based Intrusion Detection System} atau NIDS adalah salah satu jenis dari IDS berdasarkan sumber data. NIDS mendeteksi anomali pada jaringan dengan memantau dan menganalisis lalu lintas jaringan tersebut~\cite{ref28}. NIDS dipasang pada titik-titik strategis dalam jaringan (router, switch, gateway, dll.) untuk memantau lalu lintas jaringan antar perangkat. NIDS menganalisis jumlah paket yang dikirim perangkat, \textit{header} paket, isi paket, ukuran paket, nomor port, dan koneksi yang dibuat~\cite{ref28}. Metode analisis yang umum digunakan pada NIDS ini akan dijelaskan lebih lanjut pada subbagian berikutnya.
+
+\subsection{Host-based Intrusion Detection System}
+Berbeda dengan NIDS yang berfokus pada lalu lintas jaringan, \textit{Host-based Intrusion Detection System} atau HIDS bekerja langsung pada sistem host untuk menganalisis aktivitas internal yang berpotensi bahaya. HIDS memonitor proses spesifik yang terjadi pada host seperti \textit{system call}, file \textit{dynamic link library} (DLL), log sistem, dan \textit{registry key}. Data-data yang didapatkan kemudian akan dianalisis untuk mendapatkan hasil deteksinya~\cite{ref28}.
+
+\subsection{Anomaly-based Detection}
+\textit{Anomaly-based detection} adalah salah satu dari dua metode yang umum digunakan dalam deteksi anomali. Sistem deteksi berbasis anomali didesain untuk mendeteksi pola atau perilaku yang aneh yang diidentifikasi sebagai anomali dan potensi ancaman~\cite{ref29}. Karena itu, deteksi berbasis anomali lebih efektif dalam mendeteksi adanya ancaman baru (\textit{zero-day})~\cite{ref29}.
+
+\subsection{Signature-based Detection}
+\textit{Signature-based detection} adalah metode kedua dari metode yang paling umum digunakan dalam deteksi anomali. Sistem deteksi berbasis \textit{signature} atau tanda tangan bekerja dengan membandingkan pola atau perilaku yang mengindikasikan kegiatan mencurigakan dengan membandingkan aktivitas pada jaringan dengan basis data berisi berbagai macam pola dari serangan yang sudah diketahui~\cite{ref30}. Namun, sistem dengan metode deteksi ini tidak bisa mendeteksi serangan baru yang tidak memiliki \textit{signature} di basis datanya sehingga serangan baru bisa melewati deteksi ini~\cite{ref30}.
+
+\section{Zeek}
+Zeek, sebelumnya dikenal sebagai \textit{Bro}, merupakan \textit{open-source network analysis framework} yang banyak digunakan sebagai sistem deteksi intrusi dan pemantauan lalu lintas jaringan~\cite{ref31}. Berbeda dengan sistem IDS tradisional yang berfokus pada pencocokan tanda serangan (\textit{signature matching}), Zeek menggunakan pendekatan berbasis \textit{event-driven scripting} yang memungkinkan fleksibilitas tinggi dalam analisis perilaku jaringan dan pendeteksian anomali~\cite{ref31}.
+
+Dalam operasionalnya, Zeek bekerja secara pasif dengan memantau lalu lintas jaringan dan menghasilkan berbagai jenis log aktivitas. Log tersebut berisi \textit{record} koneksi antar host, protokol yang digunakan, serta transkrip komunikasi pada lapisan aplikasi (\textit{application layer})~\cite{ref31}. Data log ini kemudian menjadi dasar bagi proses analisis keamanan maupun sistem deteksi berbasis pembelajaran mesin.
+
+\subsection{Arsitektur dan Alur Kerja Zeek}
+Secara konseptual, Zeek dibagi menjadi dua lapisan yaitu \textit{event engine} dan \textit{policy script interpreter}.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{images/zeek-arch.png}
+	\caption{Arsitektur Zeek~\cite{ref31}}
+	\label{fig:zeek-arch}
+\end{figure}
+
+\textit{Event Engine} (\textit{core}) merupakan inti pemrosesan yang menangani lalu lintas jaringan secara langsung. \textit{Event Engine} terdiri dari beberapa sub-komponen dalam \textit{packet processing pipeline}, yang terdiri atas \textit{input sources} untuk menerima lalu lintas masuk, \textit{packet analysis} untuk memproses protokol tingkat rendah, \textit{session analysis} untuk menangani protokol lapisan aplikasi (seperti HTTP dan FTP), dan \textit{file analysis} untuk membedah konten berkas yang ditransfer. Tugas utama komponen ini adalah mengubah paket jaringan mentah menjadi serangkaian \textit{event} netral, tanpa melakukan analisis kebijakan keamanan.
+
+\textit{Policy Script Interpreter} berfungsi sebagai lapisan logika yang menerima \textit{event} dari \textit{Event Engine}. Komponen ini menggunakan bahasa skrip Zeek untuk menentukan pengendali (\textit{handler}) bagi setiap \textit{event}. Skrip kebijakan kemudian dijalankan untuk menganalisis detail peristiwa, mengkorelasikannya dengan peristiwa lain, dan memutuskan apakah suatu kebijakan keamanan telah dilanggar atau jika pencatatan (\textit{logging}) perlu dilakukan.
+
+\subsection{Jenis Log Zeek}
+
+
+\section{Kecerdasan Buatan dalam Keamanan Jaringan}
+
+
+\subsection{Peran AI/ML pada IDS}
+
+\subsection{Large Language Model (LLM)}
