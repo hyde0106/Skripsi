@@ -3,6 +3,7 @@
 \thispagestyle{uiroman} % footer romawi abu2
 \setstretch{1.15}       % abstrak spasi lebih rapat
 \setlength{\parindent}{0pt} % no indent
+\addcontentsline{toc}{chapter}{ABSTRAK}
 
 {\centering
 	{\fontsize{12pt}{14pt}\selectfont\textbf{ABSTRAK}\par}
@@ -12,28 +13,24 @@
 {\fontsize{12pt}{16pt}\selectfont
 	\noindent
 	\begin{tabular}{@{}l l l@{}}
-		Nama Pengusul & : & Nakita Rahma Dinanti \\
+		Nama Pengusul & : & Audrina Cristella Hasibuan \\
 		Program Studi & : & Teknik Komputer \\
-		Judul         & : & Implementasi Large Language Model (LLM) Open-Source \\
-		&   & untuk Deteksi Aktivitas Mencurigakan dalam Log Jaringan \\
+		Judul         & : & Pengembangan Model Deteksi Stres Non-Invasif berbasis \\
+		&   & Dual-Stream CNN menggunakan Citra Wajah Grayscale dan Termal \\
 	\end{tabular}
 }
 
 \vspace{0.8cm}
 
 {\fontsize{12pt}{16pt}\selectfont
-	Seiring dengan meningkatnya adopsi teknologi digital, serangan siber kini terjadi dengan skala yang mengkhawatirkan. Di sisi lain, pemahaman masyarakat umum terhadap keamanan jaringan masih rendah, terutama karena tools seperti \textit{Intrusion Detection System} (IDS) cenderung sulit dipahami tanpa latar belakang teknis. Sementara itu, kemunculan dan perkembangan pesat dari \textit{Large Language Model} (LLM) dan \textit{generative AI} membuka peluang baru untuk membangun sistem deteksi yang tidak hanya cerdas, tetapi juga mampu menjelaskan hasilnya dalam bahasa yang mudah dipahami.
-	
-	\vspace{0.5cm}
-	
-	Namun, sebagian besar penelitian LLM untuk IDS saat ini masih terbatas pada lingkungan terkontrol (\textit{testbench}) dan hanya berfokus pada klasifikasi, bukan integrasi penuh ke dalam sistem nyata. Penelitian ini mengusulkan sebuah sistem IDS berbasis LLM \textit{open-source} yang mampu menganalisis log jaringan dan menghasilkan ringkasan naratif atas aktivitas mencurigakan secara otomatis. Sistem dirancang untuk mendeteksi pola serangan sekaligus menjelaskan hasil analisisnya dalam format bahasa alami yang bersifat komunikatif dan mudah dimengerti oleh pengguna non-ahli.
+	Stres berdampak signifikan pada kesehatan dan produktivitas, namun metode deteksi konvensional sering kali bersifat subjektif dan invasif. Penelitian ini mengusulkan sistem deteksi stres otomatis dan non-invasif menggunakan teknologi \textit{Deep Learning}. Pendekatan yang digunakan adalah data multimodal yang menggabungkan citra wajah (\textit{grayscale}) untuk menangkap fitur ekspresi fisik dan citra wajah termal untuk fitur fisiologis berupa gradien suhu permukaan kulit. Model yang diimplementasikan adalah arsitektur \textit{Dual-Stream Convolutional Neural Network} (CNN) dengan strategi \textit{late fusion} melalui operasi \textit{concatenation} untuk menggabungkan fitur dari kedua modalitas. Sistem ini mengklasifikasikan tingkat stres berdasarkan fitur gabungan tersebut, dengan evaluasi performa model menggunakan metrik akurasi, presisi, \textit{recall}, dan \textit{f1-score}. Hasil penelitian ini diharapkan dapat memberikan solusi deteksi stres yang lebih objektif dan praktis untuk diimplementasikan melalui perangkat kamera.
 
 }
 
 \vspace{0.7cm}
 
 {\fontsize{12pt}{16pt}\selectfont
-	\textbf{Kata Kunci: \textit{Intrusion Detection System}, \textit{Large Language Model}, \textit{Explainability}, Keamanan Jaringan, \textit{Generative AI}}
+	\textbf{Kata Kunci: Deteksi Stres, \textit{Deep Learning}, \textit{Convolutional Neural Network}, Multimodal, Ekspresi Wajah, Citra Termal, \textit{Late Fusion}.}
 }
 
 \setstretch{1.5} % restore default

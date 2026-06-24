@@ -1,51 +1,261 @@
-\chapter{TINJAUAN PUSTAKA}
+\chapter{LANDASAN TEORI DETEKSI STRES BERBASIS AI}
 
-\section{Intrusion Detection System (IDS)}
-\textit{Intrusion Detection System} adalah sistem yang dirancang untuk memantau lalu lintas jaringan dan aktivitas pada perangkat dalam jaringan, dengan tujuan mengidentifikasi perilaku mencurigakan atau pelanggaran terhadap kebijakan keamanan yang telah ditetapkan~\cite{ref17}. IDS membantu mempercepat dan mengotomatisasi deteksi ancaman pada jaringan dengan cara memberikan peringatan terhadap adanya gangguan pada jaringan kepada administrator jaringan atau alat keamanan terpusat lainnya~\cite{ref12}. Namun IDS umumnya tidak melakukan tindakan pencegahan terhadap suatu serangan, melainkan hanya memberikan peringatan.
+\section{Dasar Teori Stres}
 
-IDS bekerja dengan menganalisis data yang melintasi jaringan untuk mengenali pola atau indikator dari aktivitas abnormal. IDS membandingkan aktivitas jaringan dengan kumpulan aturan (\textit{ruleset}) dan pola serangan (\textit{signature}) yang telah ditentukan sebelumnya. Jika ditemukan kecocokan, sistem akan menghasilkan peringatan agar dapat dilakukan tindakan mitigasi lebih lanjut oleh administrator jaringan.
+Dalam konteks penelitian ini, stres menjadi variabel utama yang akan dianalisis melalui pendakatan berbasi kecerdasan buatan (AI) dengan memanfaatkan data citra wajah sebagai representasi sinyal fisik dan fisiologis. Pemahaman mengenai konsep dasar stres tentunya penting untuk dibahas sebagai landasan dalam merancang sistem deteksi stres yang akurat.
 
-Efektivitas IDS tidak hanya ditentukan oleh metode deteksi yang digunakan, tetapi juga oleh lokasi penempatannya di jaringan. IDS dapat diimplementasikan sebagai perangkat lunak yang diinstalasi pada endpoint, perangkat keras khusus yang terhubung ke jaringan, atau layanan berbasis \textit{cloud} (\textit{cloud-based} IDS). Lokasi penempatan IDS sangat menentukan efektivitasnya. Posisi yang umum digunakan adalah di belakang firewall, untuk memastikan visibilitas penuh terhadap lalu lintas jaringan yang melewati perimeter sistem.
+\subsection{Definisi Stres}
+Stres merupakan suatu kondisi kompleks yang melibatkan interaksi antara individu dan lingkungan dimana individu tersebut menghadapi tuntutan yang melebihi kemampuan adaptasi dan sumber dayanya. Dalam kerangka psikologis modern, stres dipahami sebagai kondisi di mana individu menilai bahwa tuntutan eksternal atau internal melebihi kapasitas adaptasi dirinya~\cite{ref4}.
 
-Meskipun umumnya IDS ditempatkan di belakang firewall, dalam beberapa skenario tertentu, IDS ditempatkan di luar firewall untuk mendeteksi ancaman yang berasal langsung dari internet, seperti \textit{port scanning} dan \textit{network mapping}~\cite{ref17}. IDS di posisi ini umumnya bekerja pada lapisan 4 hingga 7 dalam model OSI dan menggunakan \textit{signature-based detection method} untuk mengenali pola serangan yang telah dikenal sebelumnya~\cite{ref17}.
+Stres bukan hanya reaksi terhadap tekanan eksternal, tetapi juga mencakup bagaimana individu memproses persepsi terhadap tekanan tersebut. Dalam kajian psikologi dan kesehatan, stres dapat diklasifikasikan ke dalam beberapa tipe berdasarkan durasi, sumber, serta dampaknya terhadap kondisi psikologis dan fisiologis individu~\cite{ref8}:
+\begin{enumerate}
+	\item Tipe stres berdasarkan durasi
+	\begin{enumerate}
+		\item [a.] Stres akut (\textit{acute stress}): tipe stres yang muncul sebagai respons manusia saat menghadapi hal yang ‘tiba-tiba’.
+		\item [b.] Stres kronis (\textit{chronic stress}): tipe stres yang dialami manusia apabila pemicu stres tersebut sudah berlangsung dalam periode waktu yang cukup lama.
+		\item [c.] Stres akut episodik (\textit{episodic acute stress}): suatu individu dapat mengalami tipe stres ini apabila mereka terus-terusan mengalami stres akut pada periode waktu tertentu.
+	\end{enumerate}
+	\item Tipe stres berdasarkan sumber
+	\begin{enumerate}
+		\item [a.] Stres traumatis (\textit{traumatic stress}): tipe ini merupakan hasil dari pengalaman buruk dan traumatis yang dialami oleh individu (contoh: bencana alam, kriminal, dan sebagainya).
+		\item [b.] Stres lingkungan (\textit{environmental stress}): individu dapat mengalami tipe stres ini apabila mereka berada di lingkungan yang bersifat menantang dalam ranah negatif.
+	\end{enumerate}
+	\item Tipe stres berdasarkan dampaknya terhadap kondisi tubuh manusia
+	\begin{enumerate}
+		\item [a.] Stres psikologis (\textit{psychological stress}): stres psikologis dapat muncul ketika suatu individu mendapat tekanan internal maupun eksternal (misalnya beban pekerjaan, konflik interpersonal, dan sebagainya).
+		\item [b.] Stres fisiologis (\textit{physiological stress}): tipe stres yang berhubungan dengan gangguan keseimbangan sistem tubuh (homeostasis) yang memicu perubahan pada respon fisiologis, seperti peningkatan suhu pada area wajah tertentu dan perubahan aliran darah.
+	\end{enumerate}
+\end{enumerate}
 
-\subsection{Network-based Intrusion Detection System}
-\textit{Network-based Intrusion Detection System} atau NIDS adalah salah satu jenis dari IDS berdasarkan sumber data. NIDS mendeteksi anomali pada jaringan dengan memantau dan menganalisis lalu lintas jaringan tersebut~\cite{ref28}. NIDS dipasang pada titik-titik strategis dalam jaringan (router, switch, gateway, dll.) untuk memantau lalu lintas jaringan antar perangkat. NIDS menganalisis jumlah paket yang dikirim perangkat, \textit{header} paket, isi paket, ukuran paket, nomor port, dan koneksi yang dibuat~\cite{ref28}. Metode analisis yang umum digunakan pada NIDS ini akan dijelaskan lebih lanjut pada subbagian berikutnya.
+Suatu individu yang mengalami stres tentunya akan merespon hal tersebut dengan ciri dan perasaan yang berbeda, berujung pada munculnya variasi reaksi yang berbeda pula. Secara kasat mata, variasi reaksi setiap individu saat menghadapi stres dapat dilihat melalui ekspresi wajah ataupun gestur tubuh mereka. Ekspresi wajah dan gestur tubuh ini dapat diklasifikasikan menjadi beberapa kategori emosi manusia.
 
-\subsection{Host-based Intrusion Detection System}
-Berbeda dengan NIDS yang berfokus pada lalu lintas jaringan, \textit{Host-based Intrusion Detection System} atau HIDS bekerja langsung pada sistem host untuk menganalisis aktivitas internal yang berpotensi bahaya. HIDS memonitor proses spesifik yang terjadi pada host seperti \textit{system call}, file \textit{dynamic link library} (DLL), log sistem, dan \textit{registry key}. Data-data yang didapatkan kemudian akan dianalisis untuk mendapatkan hasil deteksinya~\cite{ref28}.
+Adanya gabungan data antara citra ekspresi wajah manusia dalam bentuk \textit{grayscale} dan termal ini menjadikannya data yang sesuai untuk dianalisis menggunakan pendekatan berbasis kamera tanpa memerlukan perangkat \textit{wearable} ataupun sensor IoT tambahan.
 
-\subsection{Anomaly-based Detection}
-\textit{Anomaly-based detection} adalah salah satu dari dua metode yang umum digunakan dalam deteksi anomali. Sistem deteksi berbasis anomali didesain untuk mendeteksi pola atau perilaku yang aneh yang diidentifikasi sebagai anomali dan potensi ancaman~\cite{ref29}. Karena itu, deteksi berbasis anomali lebih efektif dalam mendeteksi adanya ancaman baru (\textit{zero-day})~\cite{ref29}.
+\subsection{Dampak Stres}
+Saat seseorang mengalami stres, hal tersebut akan menimbulkan beberapa dampak kepada kondisi fisik dan fisiologis suatu individu. Stres umumnya muncul ketika individu menghadapi tuntutan atau tekanan yang dirasakan melebihi kapasitas adaptasinya, seperti beban pekerjaan, tekanan waktu, atau konflik emosional dengan diri sendiri maupun orang lain. Respons awal terhadap stres melibatkan aktivasi sistem saraf simpatik dan pelepasan hormon stres seperti kortisol dan adrenalin. Aktivasi ini memicu berbagai reaksi tubuh, antara lain peningkatan detak jantung, perubahan aliran darah, ketegangan otot, serta perubahan suhu pada area tubuh tertentu, khususnya di wajah~\cite{ref7}.
 
-\subsection{Signature-based Detection}
-\textit{Signature-based detection} adalah metode kedua dari metode yang paling umum digunakan dalam deteksi anomali. Sistem deteksi berbasis \textit{signature} atau tanda tangan bekerja dengan membandingkan pola atau perilaku yang mengindikasikan kegiatan mencurigakan dengan membandingkan aktivitas pada jaringan dengan basis data berisi berbagai macam pola dari serangan yang sudah diketahui~\cite{ref30}. Namun, sistem dengan metode deteksi ini tidak bisa mendeteksi serangan baru yang tidak memiliki \textit{signature} di basis datanya sehingga serangan baru bisa melewati deteksi ini~\cite{ref30}.
+Stres tidak hanya berdampak pada fungsionalitas tubuh secara internal, tetapi juga berdampak secara eksternal dan dapat dilihat melalui perubahan perilaku dan ekspresi wajah. Sejumlah penelitian menunjukkan bahwa kondisi stres dapat mempengaruhi ekspresi mikro, pola gerakan wajah, serta emosi yang ditampilkan seseorang, seperti ekspresi tegang, marah, atau sedih~\cite{ref9}. Perubahan ekspresi wajah ini terjadi secara alami sebagai respons emosional terhadap tekanan psikologis, sehingga dapat direpresentasikan dalam bentuk data visual dan diklasifikasikan ke dalam kategori emosi tertentu menggunakan pendekatan \textit{computer vision} dan \textit{deep learning}, yang nantinya juga dapat diklasifikasikan ke tingkatan stres yang berbeda.
 
-\section{Zeek}
-Zeek, sebelumnya dikenal sebagai \textit{Bro}, merupakan \textit{open-source network analysis framework} yang banyak digunakan sebagai sistem deteksi intrusi dan pemantauan lalu lintas jaringan~\cite{ref31}. Berbeda dengan sistem IDS tradisional yang berfokus pada pencocokan tanda serangan (\textit{signature matching}), Zeek menggunakan pendekatan berbasis \textit{event-driven scripting} yang memungkinkan fleksibilitas tinggi dalam analisis perilaku jaringan dan pendeteksian anomali~\cite{ref31}.
+Selain perubahan ekspresi wajah, stres juga berdampak pada kondisi fisiologis yang dapat diamati melalui citra termal wajah. Peningkatan aktivitas sistem saraf simpatik akibat stres menyebabkan perubahan distribusi suhu wajah, terutama di area dahi, sekitar mata, dan hidung, akibat perubahan aliran darah dan vasokonstriksi~\cite{ref13}. Perubahan suhu ini dapat ditangkap oleh kamera termal tanpa kontak langsung dengan individu, sehingga menjadikannya indikator fisiologis yang relevan untuk deteksi stres berbasis teknologi tanpa adanya keterlibatan \textit{wearable device}. Oleh karena itu, kombinasi analisis ekspresi wajah dan citra termal wajah menjadi pendekatan yang potensial dalam mendeteksi tingkat stres secara non-invasif dan berbasis data visual, sebagaimana digunakan dalam penelitian ini.
 
-Dalam operasionalnya, Zeek bekerja secara pasif dengan memantau lalu lintas jaringan dan menghasilkan berbagai jenis log aktivitas. Log tersebut berisi \textit{record} koneksi antar host, protokol yang digunakan, serta transkrip komunikasi pada lapisan aplikasi (\textit{application layer})~\cite{ref31}. Data log ini kemudian menjadi dasar bagi proses analisis keamanan maupun sistem deteksi berbasis pembelajaran mesin.
+\section{Model \textit{Arousal-Valence}}
 
-\subsection{Arsitektur dan Alur Kerja Zeek}
-Secara konseptual, Zeek dibagi menjadi dua lapisan yaitu \textit{event engine} dan \textit{policy script interpreter}.
+Model \textit{Arousal-Valence} merupakan salah satu pendekatan dimensional yang paling banyak digunakan untuk merepresentasikan emosi manusia. Berbeda dengan pendekatan kategorikal yang mengelompokkan emosi ke dalam kategori diskrit seperti marah, sedih, senang, atau takut, model ini menggambarkan emosi berdasarkan dua dimensi utama, yaitu \textit{valence} dan \textit{arousal}. Dimensi \textit{valence} menunjukkan tingkat kepositifan atau kenegatifan suatu emosi, sedangkan dimensi \textit{arousal} merepresentasikan tingkat aktivasi fisiologis atau intensitas emosional yang dialami individu. Dengan menggunakan kedua dimensi tersebut, berbagai jenis emosi dapat dipetakan ke dalam suatu ruang afektif dua dimensi yang merepresentasikan kondisi emosional manusia secara lebih kontinu dan fleksibel~\cite{ref21}.
+
+Dalam model ini, emosi seperti senang (\textit{happy}) umumnya berada pada wilayah \textit{positive valence} dan \textit{high arousal}, sedangkan sedih (\textit{sad}) berada pada wilayah \textit{negative valence} dan \textit{low arousal}. Emosi marah (\textit{angry}) memiliki karakteristik \textit{negative valence} dan \textit{high arousal}, sementara kondisi netral (\textit{neutral}) cenderung berada di sekitar titik tengah kedua dimensi tersebut. Pendekatan ini memungkinkan hubungan antar emosi untuk dianalisis secara lebih komprehensif dibandingkan klasifikasi diskrit, karena mempertimbangkan tingkat intensitas dan nilai afektif yang menyertainya~\cite{ref24}.
+
+Dalam konteks deteksi stres, model \textit{Arousal-Valence} relevan karena tingkat stres sering kali berkaitan dengan peningkatan nilai \textit{arousal} serta perubahan \textit{valence} ke arah negatif. Oleh karena itu, berbagai ekspresi wajah yang berhasil dikenali oleh model CNN dapat dipetakan ke dalam tingkat stres tertentu berdasarkan posisi emosinya pada ruang \textit{Arousal-Valence}. Pada penelitian ini, emosi \textit{happy} dan \textit{neutral} dikategorikan sebagai \textit{Low Stress}, emosi \textit{surprise} sebagai \textit{Medium Stress}, sedangkan emosi \textit{angry} dan \textit{sad} dikategorikan sebagai \textit{High Stress}. Pendekatan tersebut digunakan sebagai dasar dalam proses \textit{label encoding} untuk mengubah hasil klasifikasi emosi menjadi klasifikasi tingkat stres yang digunakan pada sistem.
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.9\textwidth]{images/zeek-arch.png}
-	\caption{Arsitektur Zeek~\cite{ref31}}
-	\label{fig:zeek-arch}
+	\includegraphics[width=0.85\textwidth]{images/arousal-valence_model.png}
+	\caption{Model \textit{Arousal-Valence} yang dipopulerkan oleh Russell}
+	\label{fig:model_arousal-valence}
 \end{figure}
 
-\textit{Event Engine} (\textit{core}) merupakan inti pemrosesan yang menangani lalu lintas jaringan secara langsung. \textit{Event Engine} terdiri dari beberapa sub-komponen dalam \textit{packet processing pipeline}, yang terdiri atas \textit{input sources} untuk menerima lalu lintas masuk, \textit{packet analysis} untuk memproses protokol tingkat rendah, \textit{session analysis} untuk menangani protokol lapisan aplikasi (seperti HTTP dan FTP), dan \textit{file analysis} untuk membedah konten berkas yang ditransfer. Tugas utama komponen ini adalah mengubah paket jaringan mentah menjadi serangkaian \textit{event} netral, tanpa melakukan analisis kebijakan keamanan.
+\section{Konsep \textit{Artificial Intelligence} (AI)}
+Pada umumnya, \textit{Artificial Intelligence} (AI) dikenal sebagai sistem komputasi yang dirancang dan dibentuk sebagai suatu bentuk kecerdasan yang menyerupai cara berpikir manusia~\cite{ref2}. AI telah digunakan secara meluas di berbagai bidang kehidupan saat ini, terutama pada ranah akademik seperti sekolah dan perkuliahan karena keunggulan utamanya yang dapat mengerjakan berbagai tugas sesuai dengan kapasitas berpikir manusia. Berbagai macam tugas yang dapat dilakukan oleh AI seperti menginterpretasi gambar melalui informasi berupa teks, pengenalan suara dan kemampuannya dalam menginterpretasikan suara itu ke bentuk teks, melakukan \textit{decision-making} dalam pembahasan ide, dan tugas-tugas lainnya~\cite{ref3}.
 
-\textit{Policy Script Interpreter} berfungsi sebagai lapisan logika yang menerima \textit{event} dari \textit{Event Engine}. Komponen ini menggunakan bahasa skrip Zeek untuk menentukan pengendali (\textit{handler}) bagi setiap \textit{event}. Skrip kebijakan kemudian dijalankan untuk menganalisis detail peristiwa, mengkorelasikannya dengan peristiwa lain, dan memutuskan apakah suatu kebijakan keamanan telah dilanggar atau jika pencatatan (\textit{logging}) perlu dilakukan.
+Teknologi AI berpusat pada pembelajaran mesin, yang merupakan cabang ilmu komputer yang memberikan sistem kemampuan untuk belajar dan meningkatkan performa secara otomatis dari data yang sudah ada dan sudah dipelajari tanpa harus memprogram sistemnya secara eksplisit~\cite{ref4}.
 
-\subsection{Jenis Log Zeek}
+\subsection{Machine Learning}
+Machine Learning (ML) merupakan cabang dari kecerdasan buatan yang memungkinkan sistem belajar dari data tanpa diprogram secara eksplisit~\cite{ref4}. Secara fundamental, ML beroperasi dengan membangun model matematika dari data sampel (data pelatihan), sehingga sistem dapat membuat prediksi atau keputusan berdasarkan pola yang telah dipelajarinya. Dalam konteks deteksi stres, ML digunakan untuk mengenali pola tertentu pada data fisiologis maupun fisik yang mencerminkan respons stres, seperti perubahan ekspresi wajah, variasi suara, atau pola distribusi panas pada wajah. Model ML umum untuk deteksi stres antara lain K-Nearest Neighbors (KNN), Support Vector Machine (SVM), Random Forest, dan Logistic Regression.
 
+ML dapat diklasifikasikan menjadi tiga jenis utama, yaitu \textit{supervised learning, unsupervised learning}, dan \textit{reinforcement learning}. Berikut adalah penjelasan mengenai ketiga jenis tersebut:
+\begin{enumerate}
+	\item \textit{Supervised Learning}: melatih model menggunakan data yang telah dilabeli (misalnya, sebuah dataset citra wajah dilabeli berdasarkan ekspresi wajah mereka).
+	\item \textit{Unsupervised Learning}: mengidentifikasi pola tersembunyi atau struktur data tanpa label yang telah ditentukan sebelumnya (misalnya, pengelompokan pola ekspresi wajah secara otomatis karena sebelumnya tidak ada label / klasifikasi).
+	\item \textit{Reinforcement Learning}: melatih sistem untuk membuat keputusan yang optimal dengan berinteraksi dalam suatu lingkungan, dan mencoba setiap cara yang paling mungkin untuk mendapatkan ‘hadiah’ berupa output yang diharapkan~\cite{ref11}.
+\end{enumerate}
 
-\section{Kecerdasan Buatan dalam Keamanan Jaringan}
+Berdasarkan penjabaran ketiga jenis utama ML, yang akan diterapkan pada penelitian sistem deteksi stress ini adalah jenis \textit{supervised learning}. Citra wajah yang dipilih, baik untuk versi \textit{grayscale} maupun termal, sudah secara spesifik ditentukan memiliki klasifikasi (\textit{labeled}) untuk setiap ekspresi wajah yang ada. Hal ini dapat membuat proses penelitian menjadi lebih praktis dan efisien karena data yang sudah terklasifikasi.
 
+\subsection{Deep Learning}
+Deep Learning (DL) adalah bagian dari ML yang menggunakan jaringan saraf dalam (\textit{deep neural networks}) dengan banyak lapisan untuk mempelajari representasi kompleks dari data. DL memungkinkan jaringan untuk mempelajari representasi hierarkis dari data, di mana lapisan awal belajar fitur dasar (seperti garis atau tepi), dan lapisan yang lebih dalam belajar fitur yang semakin kompleks dan abstrak (seperti bentuk wajah atau pola stres).
 
-\subsection{Peran AI/ML pada IDS}
+Penelitian ini menggunakan metode Deep Learning (DL) karena kemampuannya dalam melakukan ekstraksi fitur secara otomatis langsung dari data mentah tanpa memerlukan rekayasa fitur manual (\textit{manual feature engineering}), yang sering kali menjadi hambatan utama pada algoritma ML tradisional. Keunggulan ini sangat krusial dalam menangani data citra wajah yang bersifat kompleks dan berdimensi tinggi, di mana DL mampu mempelajari pola-pola spasial pada citra \textit{grayscale} serta gradien suhu pada citra termal secara mandiri dan mendalam~\cite{ref1},~\cite{ref9}.
 
-\subsection{Large Language Model (LLM)}
+\section{Cabang \textit{Computer Vision} (CV)}
+Pada pengaplikasian teknologi AI, terdapat Computer Vision (CV) yang berperan penting dalam memastikan agar sebuah perangkat (komputer) dapat melihat dan memahami konten dari data visual seperti citra digital atau video. Dalam konteks penelitian ini, computer vision berperan sebagai fondasi utama untuk mentransformasikan data piksel mentah dari kamera menjadi informasi tingkat tinggi yang dapat dipahami oleh model Deep Learning. Secara spesifik, penerapan computer vision dalam sistem pendeteksi stres ini mencakup dua bidang utama, yaitu \textit{Digital Image Processing} dan \textit{Facial Recognition}.
+
+\subsection{\textit{Digital Image Processing}}
+Pengolahan citra digital merupakan tahap awal dalam sistem computer vision yang bertujuan untuk meningkatkan kualitas citra atau memanipulasi citra agar lebih mudah dianalisis oleh mesin~\cite{ref14}. Dalam sistem deteksi stres berbasis multimodal, pengolahan citra dilakukan pada dua jenis data: citra grayscale untuk fitur fisik dan citra termal untuk fitur fisiologis. Proses ini meliputi teknik-teknik seperti:
+\begin{enumerate}
+	\item [a.] Normalisasi dan \textit{resizing}: menyamakan dimensi dan rentang nilai piksel agar konsisten saat dimasukkan ke dalam model CNN.
+	\item [b.] Denoising: menghilangkan \textit{noise} pada citra termal yang sering kali muncul akibat perubahan kondisi lingkungan (misalnya seperti suhu ruangan) sehingga gradien suhu wajah dapat terbaca lebih jelas.
+	\item [c.] Segmentasi: memisahkan objek utama yaitu wajah individu dari latar belakang agar model AI hanya fokus pada informasi yang relevan.
+\end{enumerate}
+
+\subsection{\textit{Facial Recognition}}
+Setelah citra diproses, teknik \textit{facial recognition} digunakan untuk mendeteksi keberadaan wajah dan menentukan letak bagian-bagian spesifik wajah yang disebut sebagai \textit{Region of Interest} (ROI). Analisis wajah dalam deteksi stres sangat bergantung pada identifikasi area utama seperti dahi, mata, hidung, dan mulut. Alasannya adalah karena setiap area tersebut merupakan pusat dari kontraksi otot ekspresi wajah (pada citra grayscale) dan pusat perubahan suhu akibat aktivitas saraf simpatik (pada citra termal)~\cite{ref8}.
+
+Penerapan \textit{computer vision} memungkinkan sistem ini bekerja secara non-invasif. Dengan memanfaatkan algoritma analisis wajah, model dapat secara otomatis memantau perubahan kondisi subjek melalui kamera tanpa perlu menggunakan sensor yang ditempelkan ke tubuh. Oleh karena itu, \textit{computer vision} bukan hanya sekadar alat pengambil gambar, melainkan sistem "penglihatan" yang mengekstraksi fitur fisik dan fisiologis yang krusial bagi keberhasilan klasifikasi tingkat stres oleh model pembelajaran mesin yang digunakan~\cite{ref9}.
+
+\section{Prinsip Kerja Sensor Pencitraan Wajah}
+Mekanisme pengumpulan data pada suatu penelitian perlu dipahami lebih lanjut karena hal tersebut merupakan landasan yang krusial, terutama dalam membedakan karakteristik data fisik dan fisiologis yang diperoleh melalui perangkat sensor. Meskipun sistem \textit{Computer Vision} (CV) secara umum telah membahas pemrosesan citra, bagian ini secara spesifik fokus pada prinsip transmisi cahaya dan radiasi panas yang mendasari pembentukan citra pada kamera \textit{grayscale} maupun kamera termal. Dengan memahami karakteristik unik dari masing-masing sensor ini, penulis dapat mengevaluasi bagaimana fitur wajah dari setiap citra diesktraksi secara optimal guna mendukung klasifikasi emosi yang akurat.
+
+\subsection{Kamera \textit{Grayscale} untuk Sinyal Fisik}
+Kamera \textit{grayscale} bekerja dengan cara mengubah intensitas cahaya tampak yang dipantulkan oleh objek menjadi nilai piksel yang merepresentasikan tingkat kecerahan (\textit{luminance}). Ketika cahaya mengenai permukaan wajah, sensor kamera—biasanya menggunakan \textit{Charge-Coupled Device} (CCD) atau \textit{Complementary Metal-Oxide-Semiconductor} (CMOS)—menangkap foton dan mengubahnya menjadi sinyal elektrik yang intensitasnya disederhanakan menjadi spektrum warna abu-abu. Dalam konteks pengenalan ekspresi wajah, kamera ini sangat mengandalkan kontras spasial, yaitu perbedaan tingkat kegelapan dan kecerahan pada area yang paling penting atau \textit{key areas} seperti garis mata, hidung, dan bibir, yang membentuk geometri wajah secara utuh. Teknologi ini telah terbukti sangat efektif dalam menangkap detail morfologi wajah~\cite{ref26}.
+
+\subsection{Kamera Termal untuk Sinyal Fisiologis}
+Berbeda dengan kamera visual, kamera termal tidak bergantung pada cahaya tampak, melainkan mendeteksi radiasi inframerah yang dipancarkan oleh objek berdasarkan suhunya. Setiap bagian wajah manusia memiliki profil suhu yang unik, terutama di area yang kaya akan jaringan pembuluh darah seperti dahi dan area periorbital. Kamera termal menggunakan sensor \textit{microbolometer} untuk menangkap energi termal ini dan mengubahnya menjadi citra digital di mana perbedaan suhu direpresentasikan melalui gradasi warna atau intensitas panas. Dalam pendeteksian stres, kamera ini berfungsi untuk menangkap respon fisiologis yang tidak terlihat oleh mata manusia, yaitu perubahan suhu lokal yang diakibatkan oleh aktivasi sistem saraf simpatik. Pencitraan termal menawarkan keunggulan unik dalam pemantauan emosi karena sifatnya yang invarian terhadap perubahan cahaya serta kemampuannya dalam memetakan respons termal wajah yang secara langsung berkorelasi dengan intensitas stres emosional subjek~\cite{ref27},~\cite{ref28}.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{images/thermal-cam-system.png}
+	\caption{Cara Kerja Kamera Termal}
+	\label{thermal-camera}
+\end{figure}
+
+\section{\textit{Convolutional Neural Network} (CNN)}
+\textit{Convolutional Neural Network} (CNN) adalah arsitektur DL yang paling dominan dan efektif untuk tugas-tugas yang melibatkan pemrosesan data berbentuk grid, termasuk citra 2D (seperti citra \textit{grayscale} dan citra termal wajah). CNN sangat relevan untuk digunakan dalam penelitian ini karena secara inheren mampu memproses informasi spasial yang berhubungan dengan stres seperti \textit{micro-expressions}, ketegangan otot wajah, dan pergerakan mata dari wajah suatu individu.
+
+Dalam penelitian “Deep Learning Based Stress Recognition with Spatial-Temporal Facial Information”~\cite{ref9}, CNN dikombinasikan dengan model temporal untuk mengidentifikasi dinamika perubahan ekspresi wajah akibat stres menggunakan dataset video yang fokus ke bagian wajah manusia. CNN dapat melakukan hal ini karena arsitektur ini memiliki beberapa lapisan utama yang bekerja secara berurutan yang dapat dilihat pada gambar di bawah beserta penjelasannya~\cite{ref12}.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{images/cnn-architecture.png}
+	\caption{Skema Arsitektur CNN}
+	\label{fig:cnn-architecture}
+\end{figure}
+
+\begin{enumerate}
+	\item [a.] Lapisan Konvolusi (\textit{Convolutional Layer})
+	
+	Lapisan ini merupakan lapisan inti pada CNN yang bekerja dengan menggunakan serangkaian filter atau kernel untuk mengekstrak fitur lokal dari citra input. Setiap filter melakukan operasi konvolusi dengan menggeser (\textit{stride}) dirinya melintasi citra dan menghitung produk dot antara filter dan patch input. Konvolusi sendiri memiliki formula sebagai berikut:
+	\begin{equation}
+	F_{i,j} = \sum_{m} \sum_{n} I_{i+m, j+n} \cdot K_{m,n}
+	\end{equation}
+	dimana I adalah citra input; K adalah kernel (filter); dan m,n adalah dimensi kernel.
+	\item [b.] Lapisan Fungsi Aktivasi (\textit{Activation Function Layer})
+	
+	Setelah proses di lapisan konvolusi, output akan melewati fungsi aktivasi non-linear seperti ReLu (\textit{Rectified Linear Unit}) untuk memungkinkan model mempelajari hubungan yang kompleks.
+	\item [c.] Lapisan Pooling
+	
+	Lapisan ini berfungsi untuk mereduksi dimensi spasial (tinggi dan lebar) dari peta fitur, mengurangi jumlah parameter, dan membuat model lebih toleran terhadap sedikit pergeseran.
+	\item [d.] Lapisan \textit{Fully Connected} (FC)
+	
+	Peta fitur yang telah diratakan (\textit{flattened}) akan dimasukkan ke lapisan FC ini, yang berfungsi melakukan klasifikasi akhir dari model. Klasifikasi akhir yang dimaksud disini adalah output dari model yang berupa tingkatan stres yang terdeteksi, yaitu tingkat rendah, sedang, dan tinggi.
+\end{enumerate}
+
+Saat mengekstraksi fitur pada wajah manusia, CNN dapat membaca informasi spasial seperti yang telah dijelaskan sebelumnya, tetapi pada kasus citra termal, CNN dapat mempelajari gradien dan pola warna atau nilai piksel pada wajah manusia. Perubahan warna di sekitar hidung, mulut, dahi, dan mata—yang merupakan respons langsung dari sistem saraf simpatik—dapat diekstraksi sebagai salah satu fitur. Model CNN mampu mengidentifikasi pola ini sebagai representasi dari nilai suhu wajah yang berubah, meskipun datanya bukan berupa nilai suhu secara eksak, melainkan representasi visual termal.
+
+\section{\textit{Feature Fusion}}
+\textit{Feature fusion} atau fusi fitur merupakan proses mengintegrasikan dua atau lebih fitur yang berasal dari modalitas yang berbeda untuk membentuk satu representasi fitur tunggal yang lebih informatif dan akurat~\cite{ref14}. Dalam konteks Deep Learning, fusi fitur bertujuan untuk menggabungkan karakteristik unik dari setiap input modalitas—dalam konteks penelitian ini, modalitas tersebut merupakan citra grayscale dan citra termal—sehingga model dapat memahami korelasi antara ekspresi fisik wajah dan respons fisiologis suhu secara bersamaan. Penggunaan fusi fitur didasari oleh fakta bahwa informasi multimodal sering kali memberikan konteks yang lebih kaya dibandingkan hanya mengandalkan satu jenis data saja (\textit{unimodal}).
+
+Terdapat tiga jenis pendekatan fusi fitur yang sering digunakan dalam pengembangan model Deep Learning:
+\begin{enumerate}
+	\item \textit{Early Fusion}: Penggabungan dilakukan di awal sebelum data masuk ke jaringan saraf model. Contohnya adalah menggabungkan kanal citra \textit{grayscale} dan termal menjadi satu tumpukan matriks input.
+	\item \textit{Hybrid Fusion}: Penggabungan dilakukan di lapisan tengah jaringan saraf. Model mempelajari fitur modalitas secara terpisah di beberapa lapisan awal, lalu digabungkan di tengah prosesnya, dan diproses kembali bersama-sama hingga ke bagian output.
+	\item \textit{Late Fusion}: Penggabungan dilakukan pada tahap akhir setelah setiap modalitas selesai diproses oleh ekstraktor fitur masing-masing.
+\end{enumerate}
+
+Dalam penelitian ini, penulis menerapkan pendekatan \textit{late fusion}. Alasan utamanya adalah kepraktisan dalam arsitektur dan efektivitasnya dalam menjaga karakteristik unik dari setiap modalitas. Dengan \textit{late fusion}, saluran (\textit{stream}) CNN untuk citra \textit{grayscale} dapat fokus sepenuhnya pada ekstraksi fitur wajah (seperti bentuk bibir atau alis), sementara saluran CNN untuk citra termal fokus pada ekstraksi pola distribusi suhu (gradien warna).
+
+\subsection{\textit{Late Fusion}}
+Pendekatan fusi akhir atau \textit{late fusion} merupakan metode penggabungan beberapa modalitas data yang berupa fitur dalam sebuah pembangunan model dan secara spesifik dilakukan di tahapan akhir prosesnya untuk membangun representasi fitur tunggal tanpa adanya gangguan eksternal terhadap keaslian fitur. Secara teknis, implementasi \textit{late fusion} dalam model ini dilakukan melalui operasi \textit{Concatenation}, yang merupakan operasi matematika yang mengintegrasikan atau menggabungkan isi dari beberapa vektor atau matriks yang berbeda menjadi satu kesatuan vektor atau matriks baru. Dalam konteks penelitian ini, setelah citra \textit{grayscale} dan termal melewati lapisan konvolusi dan pooling terakhir pada masing-masing jalur, kedua output tersebut diubah menjadi vektor fitur satu dimensi. Kedua vektor ini kemudian disambungkan ujung ke ujung menjadi satu vektor panjang bernama V fusion dengan rumus matematis sederhana berdasarkan operasi dasar \textit{concatenation}:
+\begin{equation}
+V_{\text{fusion}} = V_{\text{grayscale}} \oplus V_{\text{thermal}}
+\end{equation}
+
+Vektor gabungan inilah yang kemudian dimasukkan ke dalam lapisan \textit{Fully Connected} (FC) untuk diklasifikasikan menjadi tingkat stres. Pendekatan ini memastikan bahwa model dapat menarik kesimpulan akhir berdasarkan data fisik dan fisiologis secara adil, yang secara teoritis terbukti meningkatkan akurasi dan ketahanan model terhadap gangguan atau \textit{error} pada salah satu input.
+
+\section{Metrik Evaluasi Model}
+Metrik evaluasi merupakan sekumpulan parameter kuantitatif yang digunakan untuk mengukur kinerja, efektivitas, dan tingkat keberhasilan suatu model kecerdasan buatan dalam melakukan prediksi atau klasifikasi~\cite{ref1}. Dalam penelitian deteksi stres ini, metrik evaluasi berperan krusial untuk mengetahui sejauh mana model mampu membedakan antara tingkat stres rendah, sedang, dan tinggi berdasarkan gabungan citra \textit{grayscale} dan termal.
+
+Penilaian performa model didasarkan pada Confusion Matrix, yaitu tabel yang membandingkan prediksi model dengan label sebenarnya (ground truth). Komponen utama dari metrik ini terdiri dari True Positive (TP), True Negative (TN), False Positive (FP), dan False Negative (FN)~\cite{ref15}. Berdasarkan komponen tersebut, metrik yang digunakan dalam penelitian ini adalah sebagai berikut:
+\begin{enumerate}
+	\item [a.] \textit{Accuracy}
+	
+	Akurasi adalah metrik paling mendasar yang menunjukkan persentase total prediksi benar (baik positif maupun negatif) dibandingkan dengan keseluruhan jumlah data. Akurasi memberikan gambaran umum mengenai reliabilitas model secara keseluruhan. Rumus akurasi:
+	\begin{equation}
+		\text{\textit{Accuracy}} = \frac{TP + TN}{TP + TN + FP + FN}
+	\end{equation}
+	\item [b.] \textit{Precision}
+	
+	Presisi atau nilai prediksi positif mengukur ketepatan model dalam memprediksi kelas tertentu. Metrik ini menjawab pertanyaan: "Dari semua data yang diprediksi model sebagai 'Stres', berapa banyak yang benar-benar mengalami stres?". Presisi sangat penting untuk meminimalkan kesalahan False Positive (salah deteksi). Rumus presisi:
+	\begin{equation}
+		\text{\textit{Precision}} = \frac{TP}{TP + FP}
+	\end{equation}
+	\item [c.] \textit{Recall} 
+	
+	\textit{Recall} atau sensitivitas mengukur kemampuan model dalam menemukan kembali seluruh instansi dari kelas tertentu yang ada pada data. Metrik ini menjawab: "Dari seluruh orang yang benar-benar stres di dataset, berapa banyak yang berhasil dideteksi oleh model?". Recall tinggi menunjukkan model sangat sensitif dan tidak mudah melewatkan kasus stres (False Negative). Rumus recall:
+	\begin{equation}
+		\text{\textit{Recall}} = \frac{TP}{TP + FN}
+	\end{equation}
+	\item [d.] \textit{F1-Score} 
+	
+	F1-Score adalah rata-rata harmonik antara presisi dan recall. Metrik ini memberikan gambaran yang lebih seimbang, terutama jika terjadi ketidakseimbangan jumlah data antar kelas. F1-Score merupakan metrik yang paling representatif untuk menunjukkan stabilitas performa model dalam mengklasifikasikan tingkat stres. Rumus F1-Score:
+	\begin{equation}
+		\text{F1-Score} = 2 \times \frac{\text{Precision} \times \text{Recall}}
+		{\text{Precision} + \text{Recall}}
+	\end{equation}
+
+\end{enumerate}
+
+Dengan menggabungkan keempat metrik ini, penulis dapat melakukan analisis mendalam mengenai performa model CNN, baik pada pengujian masing-masing modalitas maupun pada hasil fusi akhir, guna memastikan sistem deteksi stres yang dibangun memiliki tingkat validitas yang tinggi.
+
+\section{Penelitian Terkait}
+
+Pada bagian ini, penulis menyajikan ringkasan sejumlah penelitian terdahulu yang berkaitan dengan pengembangan sistem deteksi stres berbasis AI. Ringkasan ini bertujuan untuk memetakan perkembangan metodologi, modalitas data yang digunakan, model AI yang diterapkan, serta capaian dan kontribusi masing-masing penelitian terhadap pengembangan sistem deteksi stres. Selain itu, analisis penelitian terdahulu juga digunakan untuk mengidentifikasi posisi dan kebaruan penelitian ini yang mengintegrasikan citra \textit{grayscale} dan citra termal menggunakan arsitektur \textit{Dual-Stream CNN}.
+
+\begin{table}[H]
+    \centering
+    \caption{Ringkasan Penelitian Terkait}
+    \label{tab:penelitian-terkait}
+    \begin{tabularx}{\textwidth}{p{2.8cm} p{2.2cm} p{4cm} X}
+        \toprule
+        \textbf{Penelitian} &
+        \textbf{Metode} &
+        \textbf{Fokus Penelitian} &
+        \textbf{Temuan Utama} \\
+        \midrule
+
+        Jeon \textit{et al.} (2021)~\cite{ref9}
+        &
+        CNN + RNN/LSTM
+        &
+        Deteksi tingkat stres melalui ekspresi wajah menggunakan pendekatan \textit{spatial-temporal deep learning}.
+        &
+        Informasi spasial dan temporal wajah efektif digunakan untuk mengenali tingkat stres.
+        \\
+
+        Tsiamyrtzis \textit{et al.} dan studi termal lainnya~\cite{ref13}
+        &
+        Analisis citra termal
+        &
+        Pemanfaatan kamera termal untuk mendeteksi stres berdasarkan perubahan suhu wajah.
+        &
+        Perubahan suhu pada area wajah dapat digunakan sebagai indikator fisiologis stres.
+        \\
+
+        Kaur \textit{et al.} (2024)~\cite{ref1}
+        &
+        Survei ML dan DL
+        &
+        Tinjauan metode AI untuk deteksi stres menggunakan sinyal fisik dan fisiologis.
+        &
+        \textit{Feature fusion} dan pendekatan multimodal berpotensi meningkatkan akurasi deteksi stres.
+        \\
+
+		Qian \textit{et al.} (2024)~\cite{ref25}
+        &
+        Perbandingan Arsitektur CNN
+        &
+        Evaluasi performa arsitektur VGG16, DenseNet, ResNet50, dan GoogLeNet untuk klasifikasi emosi.
+        &
+        Arsitektur CNN (khususnya ResNet50) memiliki efisiensi ekstraksi fitur mikro wajah yang lebih unggul dibandingkan model lain.
+        \\
+
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Dari ringkasan penelitian yang tersedia pada Tabel \ref{tab:penelitian-terkait}, penelitian oleh Jeon \textit{et al.}~\cite{ref9} menunjukkan bahwa kombinasi CNN dan RNN/LSTM mampu memanfaatkan informasi spasial dan temporal dari ekspresi wajah untuk melakukan klasifikasi tingkat stres. Penelitian tersebut juga menekankan pentingnya penggunaan data multimodal guna meningkatkan performa sistem deteksi stres.
+
+Sementara itu, studi mengenai penggunaan kamera termal~\cite{ref13} menunjukkan bahwa stres memicu aktivitas sistem saraf simpatik yang menyebabkan perubahan distribusi suhu pada area wajah tertentu, seperti dahi, hidung, dan sekitar mata. Oleh karena itu, citra termal dapat digunakan sebagai sumber informasi fisiologis yang relevan untuk mendeteksi stres secara non-invasif.
+
+Studi literatur yang dilakukan oleh Kaur \textit{et al.}~\cite{ref1} membahas berbagai metode \textit{machine learning} dan \textit{deep learning} yang digunakan dalam deteksi stres. Studi tersebut menjelaskan bahwa CNN sangat sesuai untuk data berbasis citra, sedangkan metode seperti RNN dan LSTM lebih sesuai untuk data temporal. Penelitian tersebut juga menunjukkan bahwa penerapan \textit{feature fusion} pada data multimodal dapat meningkatkan akurasi dan stabilitas model dibandingkan pendekatan unimodal.
+
+Selain itu, perdebatan mengenai arsitektur model AI untuk pengenalan emosi telah berkembang pesat. Studi empiris oleh Qian \textit{et al.} (2024)~\cite{ref25} dalam analisis perbandingan arsitektur \textit{deep learning} menunjukkan bahwa arsitektur berbasis CNN seperti ResNet50 tetap memiliki performa unggul dalam menangkap fitur spasial wajah dibandingkan arsitektur lainnya, dengan keunggulan pada efisiensi ekstraksi fitur mikro wajah. Meskipun saat ini muncul arsitektur berbasis \textit{Vision Transformer} (ViT), studi ini dapat menegaskan bahwa CNN tetap menjadi \textit{backbone} paling relevan untuk deteksi ekspresi wajah \textit{real-time} pada dataset berukuran menengah hingga besar, terutama karena kemampuan CNN dalam mengoperasikan \textit{local receptive fields} yang mampu menangkap detail spasial ekspresi yang sering terabaikan oleh mekanisme \textit{self-attention} pada \textit{transformer} saat dihadapkan pada variasi resolusi citra yang terbatas.
+
+Berdasarkan temuan-temuan tersebut, penelitian ini mengadopsi pendekatan multimodal dengan menggabungkan citra \textit{grayscale} sebagai representasi sinyal fisik dan citra termal sebagai representasi sinyal fisiologis. Kedua modalitas tersebut diproses menggunakan arsitektur \textit{Dual-Stream CNN} dan digabungkan melalui metode \textit{late feature fusion} untuk menghasilkan sistem deteksi stres yang bersifat non-invasif. Penggunaan CNN juga terbukti memberikan keseimbangan terbaik antara akurasi deteksi, durasi pelatihan, dan kebutuhan komputasi, menjadikannya pilihan yang paling optimal dan reliabel untuk sistem deteksi stres non-invasif yang dikembangkan dalam penelitian ini.

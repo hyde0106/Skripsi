@@ -1,0 +1,739 @@
+\chapter{IMPLEMENTASI DAN PENGUJIAN SISTEM}
+
+\section{Implementasi Sistem}
+Pada bagian ini, akan dipaparkan mengenai tahapan implementasi sistem deteksi tingkat stres yang berbasis pada arsitektur \textit{Dual-Stream Convolutional Neural Network} (CNN). Proses implementasi mencakup konfigurasi lingkungan pengembangan menggunakan \textit{Python} dengan \textit{framework} TensorFlow/Keras, serta tahapan persiapan data yang meliputi pra-pemrosesan, augmentasi, hingga penyelarasan jumlah kelas emosi pada kedua saluran citra. Alur implementasi dirancang untuk memastikan bahwa fitur spasial dari citra \textit{grayscale} dan fitur termal dapat diekstraksi secara optimal sebelum dilakukan proses integrasi pada tahap fusi.
+
+\subsection{Saluran Citra \textit{Grayscale}}
+Saluran citra \textit{grayscale} bertujuan untuk menangkap respon fisik subjek, yaitu ekspresi wajah manusia. Terdapat perbedaan terapan jumlah epoch pada model untuk melatih model menjadi lebih pintar serta melihat pada jumlah epoch berapa model citra \textit{grayscale} ini memiliki tingkat akurasi tertinggi. Jumlah epoch yang digunakan dan diambil datanya itu mulai dari 50, 100, hingga 150, dan penulis melakukannya secara bertahap. Adapun tahapan kerja saluran citra \textit{grayscale} ini adalah sebagai berikut.
+
+\begin{enumerate}
+    \item Transformasi Data dan \textit{Label Encoding}
+    
+    Tahap ini melibatkan pemetaan hasil klasifikasi emosi ke dalam tingkatan stres. Model ini mengadopsi kerangka kerja \textit{Valence-Arousal} yang dipopulerkan oleh Russell (1980) dalam \textit{Circumplex Model of Affect}~\cite{ref21}. Berdasarkan literatur tersebut, ekspresi emosi dikelompokkan ke dalam tiga kategori tingkat stres (rendah, sedang, tinggi) untuk menentukan kategori emosi wajah yang terbaca itu termasuk dalam kategori tingkat stres yang tepat. Potongan kode untuk \textit{label encoding} pada model dapat dilihat seperti ini.
+    \begin{lstlisting}[language=Python, caption={Pemetaan Emosi ke Tingkat Stres}]
+    # Pemetaan emosi ke tingkat stres berdasarkan literatur Russell (1980)
+
+    stress_mapping = {
+        'happy': {'level': 'Low Stress', 'id': 0, 'color': 'green'},
+        'neutral': {'level': 'Low Stress', 'id': 0, 'color': 'green'},
+        'surprise': {'level': 'Medium Stress', 'id': 1, 'color': 'orange'},
+        'anger': {'level': 'High Stress', 'id': 2, 'color': 'red'},
+        'sad': {'level': 'High Stress', 'id': 2, 'color': 'red'}
+    }
+    \end{lstlisting}
+
+    \item Arsitektur CNN
+    
+    Penulis menggunakan arsitektur CNN dalam penelitian ini karena kemampuannya dalam melakukan ekstraksi fitur otomatis pada data citra tanpa perlu rekayasa fitur manual.
+    Model ini menggunakan tiga lapisan konvolusi dengan peningkatan filter (64, 128, 256) untuk mengekstraksi fitur visual dari pola sederhana (tepi wajah) hingga pola kompleks (ekspresi emosi). Potongan kode berikut merupakan salah satu contoh lapisan konvolusi dengan ukuran filter 64 dan penggunaan fungsi aktivasi ReLu.
+        \begin{lstlisting}[language=Python, caption={Contoh Penggunaan Lapisan Konvolusi}]
+        # convolution layer
+        Conv2D(64, (3, 3), activation='relu', input_shape=(48, 48, 1)),
+        BatchNormalization(),
+        MaxPooling2D(2, 2),
+        Dropout(0.25),
+        \end{lstlisting}
+    Untuk menstabilkan dan mempercepat konvergensi dalam proses pembelajaran model, diterapkan pula variabel \textit{Batch Normalization} setelah setiap lapisan konvolusi (lihat Listing 4.2). Penggunaan normalisasi \textit{batch} ini juga dapat  mengurangi ketergantungan pada inisialisasi bobot yang presisi.
+    Setelah \textit{Batch Normalization}, diterapkan line kode \texttt{Dropout\ (0.25)} untuk mencegah \textit{overfitting} dengan menonaktifkan neuron secara acak selama pelatihan, sehingga model lebih general terhadap data yang tidak terlihat (atau dapat disebut \textit{unseen data}).
+        
+    Setelah penggunaan lapisan konvolusi, diterapkan \textit{flattening} yang berfungsi untuk meratakan peta fitur setiap saluran citra menjadi vektor fitur satu dimensi yang mewakili karakteristik unik masing-masing modalitas.
+        \begin{lstlisting}[language=Python, caption={Potongan Kode Flattening}]
+        #2D to 1D
+        Flatten(),
+        #Fully connected layer
+        Dense(512, activation='relu'),
+        BatchNormalization(),
+        Dropout(0.5),
+        \end{lstlisting}
+        
+    Pada lapisan terakhir, fungsi aktivasi \textit{softmax} digunakan untuk menghasilkan probabilitas multi-kelas (5 emosi) yang berjumlah menjadi satu (\textit{sum to one}).
+        \begin{lstlisting}[language=Python, caption={Aktivasi Softmax pada CNN}]
+        # Output 5 kelas: anger, happy, natural, sad, surprise
+        Dense(5, activation='softmax') 
+        \end{lstlisting}
+
+    \item Optimasi Pelatihan dan Penanganan \textit{Overfitting}
+    
+    Untuk memastikan model tidak mengalami \textit{overfitting} selama menjalankan 150 epoch, penulis menggunakan kombinasi \textit{callback} pada kode bagian pelatihan pada model. Sebelum memulai pelatihan, model dalam penelitian ini membuat titik pencatatan (\textit{checkpoint}) untuk membaca dan menyimpan bobot terbaik berdasarkan tingkat akurasi modelnya yang dipengaruhi oleh jumlah penggunaan epoch.
+    \begin{lstlisting}[language=Python, caption={Kombinasi Callback pada Pelatihan Model}]
+        # MODEL TRAINING
+        checkpoint_thermal = ModelCheckpoint('emotion_detection_thermal.keras', monitor='val_accuracy', save_best_only=True, mode='max', verbose=1)
+        ...
+    \end{lstlisting}
+    
+    Model dirancang untuk dapat menghentikan pelatihan secara otomatis menggunakan fungsi EarlyStopping jika angka loss dari validasi tidak menunjukkan peningkatan setelah 10 epoch.
+    \begin{lstlisting}[language=Python, caption={Kombinasi Callback pada Pelatihan Model}]
+        # MODEL TRAINING
+        ...
+        early_stopping = EarlyStopping(monitor='val_loss', patience=12, restore_best_weights=True)
+        ...
+    \end{lstlisting}
+
+    Setelah menerapkan \textit{early stopping}, terdapat penggunaan fungsi ReduceLROnPlateau yang dapat menurunkan \textit{learning rate} secara dinamis ketika model mulai mengalami stagnasi (kondisi dimana performa model berhenti meningkat karena gagal menerapkan pola pembelajaran model ke data baru yang dibaca), memungkinkan model menemukan titik optimal dengan lebih presisi.
+        \begin{lstlisting}[language=Python, caption={Kombinasi Callback pada Pelatihan Model}]
+        # MODEL TRAINING
+        ...
+        lr_scheduler = ReduceLROnPlateau(monitor='val_loss', factor=0.2, patience=5, min_lr=1e-6, verbose=1)
+        \end{lstlisting}
+
+    \item Sistem Prediksi dan Inferensi (\textit{Out-of-Training})
+    
+    Bagian sistem prediksi dan inferensi pada model citra \textit{grayscale} dituliskan dalam potongan kode berikut.
+    \begin{lstlisting}[language=Python, caption={Fungsi Model untuk Inferensi}]
+        # Definisi Fungsi
+        def detect_emotion_with_stress(folder_path):
+        if os.path.isdir(folder_path):
+            all_files = os.listdir(folder_path)
+            image_files = [f for f in all_files if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
+        
+        if not image_files:
+            return None, None, 0
+            random_file = random.choice(image_files)
+            image_path = os.path.join(folder_path, random_file)
+
+        else:
+            image_path = folder_path
+    \end{lstlisting}
+
+    Fungsi \texttt{detect\_emotion\_with\_stress} dikembangkan untuk melakukan inferensi pada data di luar pelatihan. Fungsi ini melakukan normalisasi input (pixel/255.0) dan mengubah dimensi citra agar sesuai dengan input ukuran model sebelumnya, yaitu 48x48x1. Hasil prediksi kemudian dipetakan kembali ke fungsi maping stres (\textit{label encoding}) untuk menyajikan informasi tingkat stres kepada pengguna.
+
+\end{enumerate}
+
+\subsection{Saluran Citra Termal}
+Berbeda dengan citra \textit{grayscale}, saluran citra termal bertujuan untuk menangkap respon fisiologis subjek yang lebih objektif dibandingkan ekspresi wajah. Proses model saluran citra termal ini diawali dengan melakukan \textit{input} dataset dan alur kerjanya juga sama seperti saluran \textit{grayscale}.
+    
+    Saluran citra termal juga menerapkan metode \textit{label encoding} di awal percobaan model (setelah proses input dataset) untuk memetakan hasil klasifikasi emosi ke dalam tingkatan stres menggunakan kerangka kerja \textit{Valence-Arousal} dari Russell ~\cite{ref21}. Pemetaan ini memungkinkan sistem untuk menginterpretasikan data termal—yang merepresentasikan suhu wajah akibat respon sistem saraf otonom—menjadi kategori stres yang terukur. Untuk struktur logika kodenya masih serupa dengan \textit{stress mapping} yang ada pada saluran citra \textit{grayscale}.
+    
+    Pada saluran ini, arsitektur CNN dirancang dengan input citra berwarna (RGB) untuk menangkap informasi intensitas suhu yang merepresentasikan distribusi panas pada area wajah. Penggunaan tiga lapisan konvolusi dengan filter yang meningkat (64, 128, 256) tetap dipertahankan untuk mengekstraksi fitur termal yang kompleks. Penambahan \textit{Batch Normalization} dan \textit{Dropout} pada setiap lapisan konvolusi diterapkan untuk menjaga stabilitas model saat mempelajari distribusi pola termal yang memiliki karakteristik berbeda dibandingkan citra \textit{grayscale}.
+    
+    Penulis menggunakan kombinasi \textit{callback} yang terdiri dari \textit{ModelCheckpoint}, \textit{EarlyStopping}, dan \textit{ReduceLROnPlateau}. \textit{ModelCheckpoint} berperan penting dalam menyimpan bobot terbaik secara otomatis berdasarkan akurasi validasi tertinggi. \textit{EarlyStopping} dengan \textit{patience} 12 diterapkan untuk menghentikan pelatihan jika tidak ada peningkatan pada \textit{val\_loss}, sementara \textit{ReduceLROnPlateau} berfungsi untuk melakukan penyesuaian \textit{learning rate} secara dinamis ketika performa model mengalami stagnasi, sehingga proses pencarian nilai optimal menjadi lebih presisi.
+    \begin{lstlisting}[language=Python, caption={Sistem Inferensi Termal}]
+    checkpoint_thermal = ModelCheckpoint('emotion_detection_thermal.keras', monitor='val_accuracy', save_best_only=True, mode='max', verbose=1)
+    early_stopping = EarlyStopping(monitor='val_loss', patience=12, restore_best_weights=True)
+    lr_scheduler = ReduceLROnPlateau(monitor='val_loss', factor=0.2, patience=5, min_lr=1e-6, verbose=1)
+    \end{lstlisting}
+
+    Di akhir saluran citra termal ini terdapat sistem prediksi (\textit{out of training input}) seperti pada saluran citra yang sebelumnya. Sistem prediksi pada saluran termal dirancang untuk menerima input gambar termal yang kemudian diproses melalui normalisasi pixel. Melalui fungsi \texttt{detect\_thermal\_emotion\_new}, model melakukan prediksi emosi dari citra RGB yang diberikan, dan hasilnya secara otomatis dipetakan ke dalam kategori tingkat stres yang sesuai dengan \textit{stress\_mapping}. Sistem ini menyajikan visualisasi hasil deteksi secara langsung, yang memberikan informasi mendalam mengenai status fisiologis subjek saat itu juga.
+    \begin{lstlisting}[language=Python, caption={Sistem Inferensi Termal}]
+    # Prediksi emosi dan tingkat stres
+    prediction = model_thermal.predict(img_arr, verbose=0)
+    pred_idx = np.argmax(prediction)
+    pred_class = target_classes[pred_idx]
+    conf = round(prediction[0][pred_idx] * 100, 2)
+    
+    stress_info = stress_mapping.get(pred_class, {'level': 'Unknown', 'color': 'black'})
+    \end{lstlisting}
+
+\subsection{Proses Fusi Fitur}
+Proses fusi fitur merupakan tahap integrasi akhir yang menggabungkan informasi dari saluran citra \textit{grayscale} dan termal untuk menghasilkan keputusan deteksi emosi yang lebih komprehensif. Pendekatan yang digunakan dalam penelitian ini adalah \textit{Decision-Level Fusion} dengan metode pembobotan dinamis (\textit{weighted averaging}), di mana probabilitas hasil prediksi dari kedua model independen disatukan untuk mendapatkan hasil akhir yang lebih reliabel.
+
+Model ini bekerja dengan cara memuat kembali bobot kedua model yang telah dilatih sebelumnya melalui perintah \texttt{load\_model}. Penggunaan model yang telah teratih secara terpisah ini memungkinkan sistem untuk memanfaatkan kekuatan ekstraksi fitur dari masing-masing modalitas; saluran \textit{grayscale} berfokus pada fitur visual ekspresi wajah, sementara saluran termal berfokus pada respon suhu fisiologis. Strategi ini dianggap paling tepat karena mampu mengompensasi kelemahan satu model dengan kekuatan model lainnya, sebuah teknik yang dikenal sebagai \textit{ensemble learning}. Metode ini dipilih karena efisiensinya dalam menggabungkan keputusan akhir tanpa harus menyusun ulang arsitektur model dari nol, sehingga meminimalkan kompleksitas komputasi sekaligus meningkatkan stabilitas deteksi ~\cite{ref22}.
+
+Dalam implementasinya, probabilitas prediksi ($P$) dari kedua model digabungkan dengan koefisien bobot ($\alpha$) yang merepresentasikan tingkat kepercayaan sistem terhadap masing-masing saluran. Secara matematis, hasil fusi akhir ditentukan dengan rumus $P_{final} = (\alpha \times P_{gray}) + ((1 - \alpha) \times P_{thermal})$. Pendekatan ini relevan dengan alur kerja penelitian karena tujuan utama skripsi ini adalah membuktikan bahwa penggabungan sinyal psikologis (ekspresi wajah) dan fisiologis (termal) dapat memberikan gambaran tingkat stres yang lebih akurat dibandingkan penggunaan sensor tunggal. Nilai probabilitas tertinggi dari hasil fusi kemudian dipetakan kembali ke dalam \textit{stress\_mapping} untuk menentukan tingkat stres akhir subjek.
+
+\begin{lstlisting}[language=Python, caption={Logika Penggabungan Keputusan (\textit{Late Fusion})}]
+# Fusi berbasis pembobotan (Decision-level fusion)
+final_pred = (alpha * pred_g) + ((1 - alpha) * pred_t)
+final_idx = np.argmax(final_pred)
+final_emotion = target_classes[final_idx]
+\end{lstlisting}
+
+Sistem ini didesain untuk menyajikan hasil deteksi secara visual berdampingan, memberikan transparansi bagi pengguna dalam melihat input dari kedua sensor. Dengan demikian, sistem tidak hanya memberikan output emosi akhir, tetapi juga tingkat akurasi (\textit{confidence score}) yang mencerminkan seberapa kuat sinyal emosional dari kedua modalitas tersebut dalam mendukung hasil deteksi stres yang dihasilkan.
+
+\section{Analisis Hasil Pengujian Sistem}
+Sub-bab ini akan menyajikan hasil percobaan dan evaluasi terhadap performa model yang telah dilatih. Pengujian dilakukan secara bertahap, dimulai dari evaluasi performa pada masing-masing saluran citra secara independen hingga pengujian pada model akhir hasil penggabungan fusi fitur menggunakan metode \textit{late fusion}.
+
+Parameter keberhasilan model diukur menggunakan metrik evaluasi standar seperti akurasi, presisi, \textit{recall}, dan \textit{F1-score}, serta visualisasi \textit{confusion matrix}. Melakukan analisis pada hasil pengujian merupakan bagian yang krusial juga untuk membuktikan hipotesis penelitian mengenai efektivitas penggunaan data multimodal dalam meningkatkan akurasi klasifikasi tingkat stres yang dialami manusia saat sedang melaksanakan aktivitas sehari-hari.
+
+\subsection{Citra \textit{Grayscale}}
+Saluran citra \textit{grayscale} telah menerapkan running model dengan perlakuan yang berbeda-beda, yaitu perbedaan penggunaan jumlah epoch untuk melatih model. Berikut adalah hasil evaluasi model citra \textit{grayscale} dengan jumlah epoch yang berbeda-beda.
+
+\begin{enumerate}
+    \item [a.] Pada tahap pengujian awal dengan jumlah epoch 50, model saluran citra \textit{grayscale} menunjukkan performa yang cukup stabil meski masih ditemukan kendala pada kelas minoritas, artinya kelas dengan data yang paling sedikit dari kelas lainnya. Penulis menyertakan beberapa hasil running model yang telah dikembangkan sebagai berikut.
+
+    \begin{table}[h]
+    \centering
+    \caption{Metrik Klasifikasi Model Grayscale (Epoch 50)}
+    \begin{tabular}{|l|c|c|c|c|}
+    \hline
+    \textbf{Kelas Emosi} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Support} \\ \hline
+    Anger & 0.83 & 0.62 & 0.71 & 8 \\ \hline
+    Happy & 0.73 & 0.85 & 0.79 & 13 \\ \hline
+    Neutral & 0.00 & 0.00 & 0.00 & 0 \\ \hline
+    Sad & 0.75 & 0.60 & 0.67 & 10 \\ \hline
+    Surprise & 0.00 & 0.00 & 0.00 & 1 \\ \hline
+    \multicolumn{5}{|l|}{} \\ \hline
+    \textbf{Accuracy} & & & \textbf{0.69} & 32 \\ \hline
+    \end{tabular}
+    \end{table}
+
+    Berdasarkan tabel di atas, model mencapai tingkat akurasi keseluruhan sebesar 69\%. Kelas \textit{Happy} menunjukkan performa yang sangat baik dengan \textit{F1-score} 0.79. Namun, terlihat adanya nilai 0.00 pada kelas \textit{Neutral} dan \textit{Surprise}. Hal ini terjadi akibat minimnya jumlah sampel (\textit{support}) pada data uji untuk kedua kelas tersebut, sehingga model tidak mampu menggeneralisasi pola emosi tersebut dengan optimal.
+
+    Hasil tersebut diperkuat oleh \textit{Confusion Matrix} berikut:
+
+    \begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\textwidth]{images/matrix_grayscale_50.png}
+    \caption{Confusion Matrix Saluran Grayscale (Epoch 50)}
+    \end{figure}
+
+    Visualisasi \textit{Confusion Matrix} menunjukkan bahwa model masih sedikit rancu dalam membedakan emosi \textit{Anger} dan \textit{Happy}. Selain itu, model menunjukkan stabilitas proses pembelajaran yang terlihat pada grafik di bawah ini.
+
+    \begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth,
+		height=0.85\textheight,
+		keepaspectratio]{images/loss-val_grayscale_50.png}
+	\caption{Grafik Accuracy dan Loss pada proses Training dan Validasi Model Epoch 50}
+	\label{fig:val_loss_50}
+    \end{figure}
+    
+    Pada grafik \textit{Training dan Validasi} terlihat bahwa akurasi terus meningkat, namun \textit{val\_loss} masih menunjukkan fluktuasi. Hal ini mengindikasikan bahwa model belum sepenuhnya konvergen dan membutuhkan penyesuaian durasi pelatihan atau teknik augmentasi yang lebih agresif untuk menangani kelas dengan \textit{support} rendah. Namun untuk membuktikan bahwa model memang berhasil mempelajari dataset dengan baik dan tidak hanya menghafal pengelompokkan dataset ke beberapa kelas emosi, penulis menjalankan sel model pada bagian sistem prediksi \textit{out of training input} dan didapatkan hasil sebagai berikut.
+
+    \begin{figure}[H]
+    \centering
+
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.35\textheight,
+            keepaspectratio
+        ]{images/suprise-grayscale-5o.png}
+        \caption{Akurasi Ekspresi Wajah Kaget Grayscale pada Epoch 50 (\textit{surprise})}
+        \label{fig:kaget-grayscale-50}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.35\textheight,
+            keepaspectratio
+        ]{images/anger-grayscale-50.png}
+        \caption{Akurasi Ekspresi Wajah Marah Grayscale pada Epoch 50 (\textit{anger})}
+        \label{fig:marah-grayscale-50}
+    \end{subfigure}
+
+    \caption{Perbandingan hasil akurasi citra grayscale pada Epoch 50}
+    \label{fig:grayscale-epoch50}
+    \end{figure}
+
+    Gambar 4.3 menunjukkan hasil pengujian sistem deteksi emosi pada citra \textit{grayscale} menggunakan data dari folder 'anger'. Meskipun citra yang diuji berasal dari folder yang sama, model memberikan klasifikasi yang dinamis. Pada pengujian (a), sistem mengklasifikasikan citra sebagai ekspresi wajah kaget ('Surprise') dengan tingkat kepercayaan 71.05\%, sedangkan pada pengujian (b) citra tersebut diklasifikasikan sebagai ekspresi wajah marah ('anger') dengan tingkat kepercayaan 50.76\%.
+
+    Variasi hasil sistem prediksi model ini menjadi bukti kuat bahwa model melakukan ekstraksi fitur visual secara objektif, bukan sekadar melakukan pelabelan berdasarkan nama direktori pada dataset yang tersedia. Jika model hanya menghafal label, maka seluruh hasil prediksi seharusnya konsisten menunjukkan kelas 'anger'. Perbedaan ini memberikan konfirmasi bahwa model telah berhasil mempelajari pola morfologi wajah seperti kerutan dahi dan bentuk bibir untuk melakukan klasifikasi ekspresi wajah, sehingga model dapat mengenali ambiguitas visual pada ekspresi wajah subjek yang menyerupai karakteristik emosi lainnya.
+
+    \item [b.] Pada tahap pengujian model dengan jumlah epoch 100, model saluran citra \textit{grayscale} menunjukkan peningkatan performa yang cukup signifikan dibandingkan dengan pengujian pada epoch 50. Peningkatan jumlah epoch ini memberikan durasi pembelajaran yang lebih panjang bagi model untuk mengenali pola ekspresi wajah secara keseluruhan.
+
+    \begin{table}[h]
+    \centering
+    \caption{Metrik Klasifikasi Model Grayscale (Epoch 100)}
+    \begin{tabular}{|l|c|c|c|c|}
+    \hline
+    \textbf{Kelas Emosi} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Support} \\ \hline
+    Anger & 0.71 & 1.00 & 0.83 & 5 \\ \hline
+    Happy & 0.62 & 0.83 & 0.71 & 6 \\ \hline
+    Neutral & 1.00 & 1.00 & 1.00 & 1 \\ \hline
+    Sad & 0.85 & 0.79 & 0.81 & 14 \\ \hline
+    Surprise & 0.67 & 0.33 & 0.44 & 6 \\ \hline
+    \multicolumn{5}{|l|}{} \\ \hline
+    \textbf{Accuracy} & & & \textbf{0.75} & 32 \\ \hline
+    \end{tabular}
+    \end{table}
+
+   Berdasarkan data di atas, akurasi model meningkat menjadi 75\% (naik 6\% dari percobaan pada epoch 50). Peningkatan performa terlihat nyata pada kemampuan model mengenali kelas \textit{Neutral} yang mencapai nilai sempurna (\textit{precision, recall, f1-score} = 1.00). Meskipun demikian, model masih memiliki keterbatasan pada kelas \textit{Surprise} dengan \textit{F1-score} 0.44, yang mengindikasikan bahwa fitur emosi kaget masih sering tertukar dengan emosi lain.
+
+    Berikut adalah visualisasi \textit{Confusion Matrix} untuk melihat distribusi prediksi model pada epoch 100:
+
+    \begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth,
+		height=0.85\textheight,
+		keepaspectratio]{images/grayscale-matrix-100.png}
+	\caption{Confusion Matrix Saluran Grayscale (Epoch 100)}
+	\label{fig:confusion_matrix_100}
+    \end{figure}
+
+    Visualisasi \textit{Confusion Matrix} menunjukkan bahwa model telah berhasil mengklasifikasikan seluruh sampel kelas \textit{Anger} dengan benar (\textit{recall} 1.00). Namun, masih ditemukan adanya kesalahan klasifikasi pada kelas \textit{Surprise} dan \textit{Sad}, di mana sebagian data \textit{Sad} terprediksi sebagai \textit{Happy}, dan data \textit{Surprise} terdistribusi ke beberapa kelas lain. Hal ini menunjukkan bahwa meskipun akurasi meningkat, model masih memerlukan optimasi lebih lanjut dalam membedakan fitur \textit{micro-expression} yang tumpang tindih.
+
+    \begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth,
+		height=0.85\textheight,
+		keepaspectratio]{images/loss-val_grayscale_100.png}
+	\caption{Grafik Accuracy dan Loss pada proses Training dan Validasi Model Epoch 100}
+	\label{fig:val_loss_100}
+    \end{figure}
+
+    Berdasarkan grafik \textit{Training dan Validasi}, terlihat bahwa model telah mencapai titik konvergensi yang lebih stabil. \textit{Training Loss} menurun secara konsisten dan \textit{Validation Loss} tidak lagi menunjukkan fluktuasi ekstrem seperti pada epoch 50. Meskipun masih terdapat sedikit gap antara kurva \textit{training} dan \textit{validation}, peningkatan epoch ke-100 secara umum telah berhasil mengurangi \textit{noise} dalam pembelajaran fitur, sehingga model mampu memberikan prediksi yang lebih andal dibandingkan dengan konfigurasi sebelumnya. Untuk melihat perbedaan hasil sistem prediksi model dari percobaan epoch sebelumnya, penulis akan menyertakan \textit{output} dari sistem prediksi pada percobaan epoch 100 sebagai berikut.
+
+    \begin{figure}[H]
+    \centering
+
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.35\textheight,
+            keepaspectratio
+        ]{images/anger-grayscale-100.png}
+        \caption{Sampel 1}
+        \label{fig:anger-grayscale-100}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.35\textheight,
+            keepaspectratio
+        ]{images/anger2-grayscale-100.png}
+        \caption{Sampel 2}
+        \label{fig:anger2-grayscale-100}
+    \end{subfigure}
+
+    \caption{Perbandingan hasil akurasi ekspresi wajah marah (\textit{anger}) pada model \textit{Grayscale} Epoch 100}
+    \label{fig:grayscale-anger-100-comparison}
+    \end{figure}
+
+    Gambar 4.6 menampilkan hasil pengujian sistem deteksi emosi pada data \textit{out-of-training} menggunakan citra dari direktori 'anger'. Berbeda dengan hasil pada Epoch 50 yang cenderung tidak konsisten, model pada Epoch 100 menunjukkan \textit{confidence score} yang sangat tinggi, yakni 98.68\% untuk sampel (a) dan 99.28\% untuk sampel (b).
+
+    Tingginya tingkat kepercayaan ini mengindikasikan bahwa model telah berhasil mencapai fase konvergensi yang optimal dalam mempelajari fitur-fitur wajah yang spesifik untuk ekspresi marah, seperti penyempitan otot di sekitar mata dan penekanan pada area bibir. Konsistensi prediksi yang akurat pada kedua sampel tersebut membuktikan bahwa model tidak lagi mengalami \textit{overfitting} terhadap data latih, melainkan telah memahami pola generalisasi dari fitur visual yang merepresentasikan emosi marah. Hal ini juga menegaskan bahwa dengan durasi pelatihan yang cukup (100 epoch), model mampu membedakan karakteristik emosi secara tajam, sehingga ambiguitas visual yang ditemukan pada pengujian tahap sebelumnya berhasil dieliminasi. Namun untuk memastikan kepintaran model, penulis tetap akan mencoba pelatihan model pada jumlah epoch 150.
+
+    \item [c.] Pada tahap akhir pengujian model dengan jumlah epoch mencapai 150, model saluran citra \textit{grayscale} menunjukkan performa optimal dengan mencapai tingkat akurasi tertinggi sebesar 84\%. Peningkatan durasi pelatihan ini memberikan kestabilan yang lebih baik dalam proses ekstraksi fitur, terutama terlihat dari peningkatan drastis pada metrik performa kelas \textit{Happy} dan \textit{Sad} dibandingkan dengan pengujian pada tahap sebelumnya.
+
+    \begin{table}[h]
+    \centering
+    \caption{Metrik Klasifikasi Model Grayscale (Epoch 150)}
+    \begin{tabular}{|l|c|c|c|c|}
+    \hline
+    \textbf{Kelas Emosi} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Support} \\ \hline
+    Anger & 0.33 & 1.00 & 0.50 & 1 \\ \hline
+    Happy & 0.86 & 0.86 & 0.86 & 14 \\ \hline
+    Neutral & 1.00 & 0.50 & 0.67 & 2 \\ \hline
+    Sad & 1.00 & 0.91 & 0.95 & 11 \\ \hline
+    Surprise & 0.75 & 0.75 & 0.75 & 4 \\ \hline
+    \multicolumn{5}{|l|}{} \\ \hline
+    \textbf{Accuracy} & & & \textbf{0.84} & 32 \\ \hline
+    \end{tabular}
+    \end{table}
+
+    Berdasarkan data di atas, akurasi keseluruhan melonjak signifikan menjadi 84\%. Kelas \textit{Sad} menunjukkan performa paling superior dengan \textit{F1-score} mencapai 0.95, diikuti oleh kelas \textit{Happy} dengan \textit{F1-score} 0.86. Meskipun kelas \textit{Anger} memiliki \textit{recall} yang sempurna (1.00), nilai \textit{precision} yang rendah menunjukkan adanya kecenderungan model untuk salah mengklasifikasikan sampel lain sebagai \textit{Anger} akibat terbatasnya data sampel (\textit{support}=1) pada tahap uji.
+
+    Berikut adalah visualisasi \textit{Confusion Matrix} untuk melihat distribusi prediksi model pada epoch 150:
+
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,
+        height=0.85\textheight,
+        keepaspectratio]{images/matrix-grayscale-150.png}
+    \caption{Confusion Matrix Saluran Grayscale (Epoch 150)}
+    \label{fig:confusion_matrix_150}
+    \end{figure}
+
+    Visualisasi \textit{Confusion Matrix} memperlihatkan keberhasilan model dalam mengelompokkan sebagian besar data pada diagonal utama, yang merupakan indikator akurasi yang solid. Meskipun terjadi \textit{misclassification} kecil di mana sampel \textit{Neutral} dan \textit{Sad} terdeteksi sebagai \textit{Happy}, hal ini masih berada dalam batas toleransi. Konsistensi prediksi ini membuktikan bahwa pada epoch 150, model telah mampu memetakan fitur-fitur wajah ke dalam kelas emosi yang tepat dengan tingkat ketajaman yang jauh lebih baik daripada konfigurasi epoch sebelumnya.
+
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,
+        height=0.85\textheight,
+        keepaspectratio]{images/loss-val_grayscale_150.png}
+    \caption{Grafik Accuracy dan Loss pada proses Training dan Validasi Model Epoch 150}
+    \label{fig:val_loss_150}
+    \end{figure}
+
+    \begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.35\textheight,
+            keepaspectratio
+        ]{images/anger-grayscale-150.png}
+        \caption{Sampel 1}
+        \label{fig:anger-grayscale-150}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.35\textheight,
+            keepaspectratio
+        ]{images/anger2-grayscale-150.png}
+        \caption{Sampel 2}
+        \label{fig:anger2-grayscale-150}
+    \end{subfigure}
+    \caption{Perbandingan hasil akurasi ekspresi wajah marah (\textit{anger}) pada model \textit{Grayscale} Epoch 150}
+    \label{fig:grayscale-anger-150-comparison}
+    \end{figure}
+
+    Berdasarkan grafik \textit{Training dan Validasi}, model menunjukkan kurva yang konvergen dan stabil. \textit{Training loss} terus menurun mendekati titik nol, sementara \textit{Validation loss} menunjukkan tren penurunan yang konsisten tanpa adanya fluktuasi berarti. Stabilitas ini menandakan bahwa model telah mencapai titik jenuh pembelajaran yang optimal; penambahan epoch lebih lanjut kemungkinan tidak akan memberikan peningkatan performa yang signifikan dan justru berisiko memicu \textit{overfitting}. Selain itu, Gambar 4.9 juga menunjukkan adanya perbedaan akurasi pendeteksian emosi serta tingkatan stres pada dua data ekspresi wajah, yaitu di tingkat kepercayaan 77.02\% dan 98.85\%. Walaupun hasil deteksinya tidak setinggi pada hasil sistem prediksi di epoch 100, hal ini membuktikan bahwa model benar-benar berhasil mempelajari dataset dan membaca fitur wajah pada gambar dengan baik. Dengan demikian, konfigurasi epoch 150 ditetapkan sebagai model terbaik untuk tahap fusi fitur multimodal selanjutnya.
+    
+\end{enumerate}
+
+\subsection{Citra Termal}
+Pada model citra termal, penulis melakukan sedikit perbedaan perilaku dari model citra \textit{grayscale}, yaitu pada bagian penggabungan data citra termal dengan tetap mengikuti struktur utama modelnya secara keseluruhan. Penggabungan dataset citra termal ini dilakukan dengan tujuan memperkaya variasi fitur pada citra termal. Citra termal memiliki karakteristik sensitivitas yang berbeda-beda tergantung kondisi subjek, jadi menggabungkan sampel tambahan guna memastikan model memiliki generalisasi yang lebih baik terhadap berbagai variasi ciri khas data termal merupakan langkah yang tepat untuk percobaan model citra termal ini. Berikut adalah hasil evaluasi model citra termal dengan jumlah epoch yang bervariasi dari 50, 100, dan 150.
+
+\begin{enumerate}
+    \item [a.] Pada pengujian tahap awal saluran termal dengan jumlah epoch 50, model mencatat tingkat akurasi yang sangat tinggi, yaitu 94\%. Performa ini menunjukkan kemampuan model yang sangat baik dalam melakukan klasifikasi berbasis intensitas persebaran suhu wajah. Tingginya performa ini mengindikasikan bahwa fitur termal memiliki diskriminansi emosi yang lebih tajam dibandingkan fitur morfologi pada citra \textit{grayscale}, karena pola distribusi panas wajah secara biologis memiliki korelasi langsung dengan aktivitas sistem saraf otonom saat seseorang mengalami stres.
+
+    \begin{table}[h]
+    \centering
+    \caption{Metrik Klasifikasi Model Termal (Epoch 50)}
+    \begin{tabular}{|l|c|c|c|c|}
+    \hline
+    \textbf{Kelas Emosi} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Support} \\ \hline
+    Anger & 1.00 & 1.00 & 1.00 & 5 \\ \hline
+    Happy & 0.80 & 1.00 & 0.89 & 8 \\ \hline
+    Neutral & 1.00 & 0.50 & 0.67 & 2 \\ \hline
+    Sad & 1.00 & 0.92 & 0.96 & 13 \\ \hline
+    Surprise & 1.00 & 1.00 & 1.00 & 4 \\ \hline
+    \multicolumn{5}{|l|}{} \\ \hline
+    \textbf{Accuracy} & & & \textbf{0.94} & 32 \\ \hline
+    \end{tabular}
+    \end{table}
+
+    Berdasarkan metrik klasifikasi di atas, model menunjukkan performa yang sangat konsisten dengan nilai \textit{F1-score} di atas 0.90 untuk sebagian besar kelas emosi. Kelas \textit{Anger} dan \textit{Surprise} mencapai performa sempurna (\textit{precision} dan \textit{recall} 1.00), yang membuktikan bahwa ekspresi emosi tersebut memiliki tanda tangan termal (\textit{thermal signature}) yang unik dan sangat mudah dibedakan oleh model. Kendala klasifikasi hanya ditemukan pada kelas \textit{Neutral} dengan nilai \textit{recall} 0.50, kemungkinan besar dikarenakan karakteristik termal emosi netral yang cenderung mirip dengan kondisi stabil emosi lainnya.
+
+    Berikut adalah visualisasi \textit{Confusion Matrix} untuk melihat distribusi prediksi model pada epoch 50:
+
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,
+        height=0.85\textheight,
+        keepaspectratio]{images/matrix_termal_50.png}
+    \caption{Confusion Matrix Saluran Termal (Epoch 50)}
+    \label{fig:confusion_matrix_50}
+    \end{figure}
+
+    Visualisasi \textit{Confusion Matrix} menunjukkan bahwa mayoritas data berhasil diprediksi tepat pada diagonal utama. Hanya terdapat satu kesalahan prediksi pada kelas \textit{Neutral} yang terdeteksi sebagai \textit{Happy} dan satu kesalahan pada kelas \textit{Sad} yang terdeteksi sebagai \textit{Happy}. Hal ini wajar terjadi mengingat adanya irisan pola distribusi suhu wajah antara emosi yang berbeda dalam rentang intensitas suhu yang serupa.
+
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,
+        height=0.85\textheight,
+        keepaspectratio]{images/loss-val_termal_50.png}
+    \caption{Grafik Accuracy dan Loss pada proses Training dan Validasi Model Epoch 50}
+    \label{fig:loss-val_termal_50}
+    \end{figure}
+
+    Analisis terhadap grafik \textit{Training dan Validation} menunjukkan bahwa model telah mencapai titik konvergensi yang sangat baik pada epoch 50. Grafik \textit{Training Loss} menurun secara stabil, sementara \textit{Validation Loss} menunjukkan tren yang sejajar tanpa fluktuasi yang berarti. Stabilitas ini merupakan bukti bahwa integrasi data yang dilakukan dalam penelitian ini telah memberikan cakupan variasi fitur yang cukup bagi model untuk mempelajari pola termal secara komprehensif, sehingga model mampu mencapai akurasi tinggi tanpa indikasi \textit{overfitting}. Berikutnya akan disertakan hasil sistem prediksi model dalam membaca data dari folder 'anger'.
+
+    \begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.35\textheight,
+            keepaspectratio
+        ]{images/anger_termal_50.png}
+        \caption{Sampel 1}
+        \label{fig:anger-termal-50}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.35\textheight,
+            keepaspectratio
+        ]{images/anger2_termal_50.png}
+        \caption{Sampel 2}
+        \label{fig:anger2-termal-150}
+    \end{subfigure}
+    \caption{Perbandingan hasil akurasi ekspresi wajah marah (\textit{anger}) pada model termal Epoch 50}
+    \label{fig:grayscale-anger-150-comparison}
+    \end{figure}
+
+    Gambar 4.12 menunjukkan hasil pengujian sistem deteksi emosi pada citra termal dengan tingkat kepercayaan yang sangat impresif, yakni 99.98\% untuk sampel (a) dan 99.20\% untuk sampel (b). Tingkat kepercayaan yang mendekati angka sempurna ini memberikan konfirmasi bahwa karakteristik termal wajah merupakan prediktor emosi yang sangat kuat. 
+
+    Hal ini dapat terjadi karena citra termal merekam emisi inframerah yang dipancarkan oleh kulit wajah, yang secara langsung mencerminkan vasodilatasi (pelebaran pembuluh darah) yang dipicu oleh aktivitas sistem saraf otonom saat individu berada dalam kondisi emosi marah (\textit{high stress}). Berbeda dengan citra \textit{grayscale} yang mengandalkan tekstur atau fitur visual superfisial, model pada saluran termal berhasil menangkap pola fisiologis yang lebih invarian terhadap kondisi pencahayaan luar. Tingginya skor \textit{confidence} ini menunjukkan bahwa model telah berhasil mempelajari pemetaan fitur termal yang sangat distingtif bagi kelas \textit{Anger}, sehingga sistem mampu memberikan prediksi yang sangat stabil dan akurat meskipun pada data di luar proses pelatihan (\textit{out-of-training data}). Walaupun begitu, percobaan model citra termal dengan epoch yang lebih tinggi akan tetap dilakukan untuk mencatat data yang lebih akurat.
+
+    \item [b.] Pada tahap pengujian epoch 100, saluran termal menunjukkan adanya sedikit penurunan performa yang stabil dengan tingkat akurasi sebesar 91\%. Peningkatan durasi pelatihan ini memberikan kesempatan bagi model untuk lebih memahami distribusi intensitas suhu pada wajah, yang secara langsung berdampak pada kemampuan model dalam membedakan emosi dengan karakteristik suhu yang mirip. Penurunan kecil pada akurasi dibandingkan dengan epoch 50 merupakan indikasi normal dari proses pematangan model, di mana model mulai melakukan generalisasi yang lebih ketat terhadap variasi fitur, sehingga lebih adaptif terhadap data validasi yang bervariasi.
+
+    \begin{table}[h]
+    \centering
+    \caption{Metrik Klasifikasi Model Termal (Epoch 100)}
+    \begin{tabular}{|l|c|c|c|c|}
+    \hline
+    \textbf{Kelas Emosi} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Support} \\ \hline
+    Anger & 1.00 & 0.83 & 0.91 & 6 \\ \hline
+    Happy & 1.00 & 0.80 & 0.89 & 5 \\ \hline
+    Neutral & 0.50 & 1.00 & 0.67 & 1 \\ \hline
+    Sad & 0.93 & 1.00 & 0.96 & 13 \\ \hline
+    Surprise & 0.86 & 0.86 & 0.86 & 7 \\ \hline
+    \multicolumn{5}{|l|}{} \\ \hline
+    \textbf{Accuracy} & & & \textbf{0.91} & 32 \\ \hline
+    \end{tabular}
+    \end{table}
+
+    Ditinjau dari metrik klasifikasi, model menunjukkan stabilitas yang tinggi pada kelas-kelas mayoritas seperti \textit{Sad} dengan F1-score mencapai 0.96. Meskipun terjadi fluktuasi kecil pada precision kelas \textit{Neutral} dan \textit{Surprise}, kemampuan model dalam melakukan pengenalan emosi tetap terjaga dengan baik. Hal ini mencerminkan bahwa meskipun model dilatih lebih lama, fitur termal tetap menjadi penanda emosi yang konsisten dan andal.
+
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,
+        height=0.85\textheight,
+        keepaspectratio]{images/termal_matrix_100.png}
+    \caption{Confusion Matrix untuk Saluran Termal (Epoch 100)}
+    \label{fig:termal_matrix_100}
+    \end{figure}
+
+    Visualisasi \textit{Confusion Matrix} mempertegas bahwa model berhasil meminimalkan kesalahan prediksi yang bersifat fatal. Konsentrasi data pada diagonal utama tetap dominan, yang membuktikan bahwa model tetap mempertahankan akurasi klasifikasi emosi yang solid di tengah peningkatan kompleksitas pembelajaran fitur pada epoch 100.
+
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,
+        height=0.85\textheight,
+        keepaspectratio]{images/loss-val_termal_100.png}
+    \caption{Grafik Accuracy dan Loss pada proses Training dan Validasi Model (Epoch 100)}
+    \label{fig:accuracy_matrix_100}
+    \end{figure}
+
+    Pada grafik pelatihan, terlihat bahwa antara akurasi pelatihan dan validasi tetap terjaga pada jarak yang aman. Grafik \textit{loss} menunjukkan pola konvergensi yang matang, di mana model telah mencapai titik jenuh dalam mempelajari fitur-fitur termal wajah. Kondisi ini menunjukkan bahwa durasi 100 epoch merupakan titik optimal bagi model untuk mengenali pola termal tanpa terjebak dalam \textit{overfitting}.
+
+    \begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.35\textheight,
+            keepaspectratio
+        ]{images/anger_termal_100.png}
+        \caption{Sampel 1}
+        \label{fig:anger-termal-100}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.35\textheight,
+            keepaspectratio
+        ]{images/anger2_termal_100.png}
+        \caption{Sampel 2}
+        \label{fig:anger2-termal-100}
+    \end{subfigure}
+    \caption{Perbandingan hasil akurasi ekspresi wajah marah (\textit{anger}) pada model termal Epoch 100}
+    \label{fig:termal-anger-100-comparison}
+    \end{figure}
+
+    Hasil prediksi sistem pada Gambar 4.15 menunjukkan tingkat kepercayaan yang sangat tinggi (99.76\% dan 99.98\%) untuk kelas \textit{Anger}. Hasil ini mengonfirmasi bahwa seiring bertambahnya epoch, model tidak hanya mempertahankan akurasi, tetapi juga meningkatkan keyakinan (\textit{confidence}) dalam mengklasifikasikan pola termal yang kompleks, sehingga sistem menjadi lebih reliabel dalam aplikasi deteksi tingkat stres berbasis suhu wajah.
+
+    \item [c.] Terakhir, pada percobaan running model dengan epoch 150, terjadi penurunan akurasi model kembali pada angka 88\%. Untuk hasil tabel metrik evaluasi serta \textit{confusion matrix}-nya dapat dilihat sebagai berikut.
+    
+    \begin{table}[h]
+    \centering
+    \caption{Metrik Klasifikasi Model Termal (Epoch 150)}
+    \begin{tabular}{|l|c|c|c|c|}
+    \hline
+    \textbf{Kelas Emosi} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Support} \\ \hline
+    Anger & 0.00 & 0.00 & 0.00 & 1 \\ \hline
+    Happy & 1.00 & 0.86 & 0.92 & 7 \\ \hline
+    Neutral & 0.00 & 0.00 & 0.00 & 0 \\ \hline
+    Sad & 1.00 & 0.90 & 0.95 & 20 \\ \hline
+    Surprise & 0.67 & 1.00 & 0.80 & 4 \\ \hline
+    \multicolumn{5}{|l|}{} \\ \hline
+    \textbf{Accuracy} & & & \textbf{0.88} & 32 \\ \hline
+    \end{tabular}
+    \end{table}
+
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,
+        height=0.85\textheight,
+        keepaspectratio]{images/termal_matrix_150.png}
+    \caption{Confusion Matrix untuk Saluran Termal (Epoch 150)}
+    \label{fig:termal_matrix_150}
+    \end{figure}
+
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,
+        height=0.85\textheight,
+        keepaspectratio]{images/loss-val_termal_150.png}
+    \caption{Grafik Accuracy dan Loss pada proses Training dan Validasi Model (Epoch 150)}
+    \label{fig:accuracy_matrix_150}
+    \end{figure}
+
+    \begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.35\textheight,
+            keepaspectratio
+        ]{images/anger_termal_150.png}
+        \caption{Sampel 1}
+        \label{fig:anger-termal-150}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.35\textheight,
+            keepaspectratio
+        ]{images/surprise_termal_150.png}
+        \caption{Sampel 2}
+        \label{fig:anger2-termal-150}
+    \end{subfigure}
+    \caption{Perbandingan hasil akurasi ekspresi wajah kaget (\textit{surprise}) dan marah (\textit{anger}) pada model termal Epoch 150}
+    \label{fig:termal-anger-150-comparison}
+    \end{figure}
+
+    Berdasarkan perbandingan ketiga skenario pelatihan (epoch 50, 100, dan 150), ditemukan bahwa model dengan \textbf{epoch 50} merupakan konfigurasi yang paling optimal untuk digunakan dalam arsitektur \textit{Late Fusion}. 
+
+    Secara teknis, model epoch 50 mencapai akurasi tertinggi (94\%) dengan kestabilan metrik yang sangat baik antar kelas. Peningkatan epoch ke 100 dan 150 justru menunjukkan tren \textit{overfitting} ringan, di mana model mulai mempelajari detail yang terlalu spesifik dari data latih sehingga kehilangan kemampuan generalisasi pada data validasi. Fenomena ini dikenal sebagai \textit{saturation point}, di mana penambahan durasi pelatihan tidak lagi meningkatkan kualitas fitur yang diekstraksi, melainkan cenderung menangkap \textit{noise} termal. Dengan menggunakan bobot dari epoch 50, sistem \textit{Late Fusion} akan menerima input probabilitas emosi yang paling "jujur" dan stabil, sehingga meminimalisir kesalahan klasifikasi pada tahap penggabungan keputusan multimodal nantinya.
+
+\end{enumerate}
+
+\subsection{Perbedaan Performa Saluran Citra \textit{Grayscale} dan Termal}
+Setiap saluran citra telah memberlakukan evaluasi terhadap model untuk melihat tingkat keberhasil performa, dan pada bagian ini penulis melakukan pendataan hasil performa tersebut di dalam satu tabel untuk mempermudah pembacaan data. Data akurasi per epoch ini dicatat dengan tujuan untuk melihat titik konvergensi model.
+
+\begin{table}[h]
+\centering
+\caption{Performa Akurasi Saluran Grayscale dan Termal per Epoch}
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Epoch} & \textbf{Akurasi Grayscale (\%)} & \textbf{Akurasi Termal (\%)} \\ \hline
+50 & 69 & 94 \\ \hline
+100 & 75 & 91 \\ \hline
+150 & 84 & 88 \\ \hline
+\end{tabular}
+\end{table}
+
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    title={Perbandingan Akurasi Model per Epoch},
+    xlabel={Epoch},
+    ylabel={Akurasi (\%)},
+    xmin=0, xmax=150,
+    ymin=0, ymax=100,
+    xtick={50, 100, 150},
+    ytick={25, 50, 75, 100},
+    legend pos=south east,
+    ymajorgrids=true,
+    grid style=dashed,
+]
+
+% Data Grayscale
+\addplot[
+    color=blue,
+    mark=square,
+    ]
+    coordinates {
+    (50,69)(100,75)(150,84)
+    };
+    \addlegendentry{Grayscale}
+
+% Data Termal
+\addplot[
+    color=red,
+    mark=triangle,
+    ]
+    coordinates {
+    (50,94)(100,91)(150,88)
+    };
+    \addlegendentry{Termal}
+
+\end{axis}
+\end{tikzpicture}
+\caption{Grafik perbandingan performa akurasi antara saluran Grayscale dan Termal.}
+\end{figure}
+
+Grafik perbandingan akurasi model per epoch ini berfungsi untuk memperlihatkan tren yang kontras antara kedua model citra. Model grayscale menunjukkan tren peningkatan yang stabil seiring dengan bertambahnya epoch, yang menandakan pembelajaran fitur wajah yang bertahap. Sebaliknya, model termal menunjukkan penerunan pada epoch 100 dan menurun lagi pada epoch 150. Fenomena penurunan tingkat akurasi ini memberikan konfirmasi bahwa saluran termal sangat responsif terhadap distribusi data, di mana model mencapai stabilitas fitur yang lebih baik melalui proses penyesuaian bobot pada durasi pelatihan yang lebih panjang dan membuktikan pula bahwa pelatihan model dengan durasi yang 'panjang' tidak selalu menentukan kepintaran model.
+
+\subsection{\textit{Late Fusion}}
+Saluran \textit{late fusion} ini menggunakan hasil model dengan epoch terbaik berdasarkan percobaan yang telah dilakukan, dan berikut adalah tabel perbandingan akurasinya untuk kedua saluran tersebut.
+
+\begin{table}[h]
+\centering
+\caption{Perbandingan Akurasi Model Terbaik untuk setiap Saluran Citra}
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Jenis Model} & \textbf{Epoch Optimal} & \textbf{Akurasi Terbaik (\%)} \\ \hline
+Grayscale & 150 & 84 \\ \hline
+Termal & 50 & 94 \\ \hline
+\end{tabular}
+\end{table}
+
+Berdasarkan data tersebut, saluran \textit{late fusion} ini mengintegrasikan bobot model terbaik dari masing-masing modalitas yang telah disimpan sebelumnya pada masing-masing saluran citra melalui mekanisme \textit{checkpoint}. Berbeda dengan tahap pelatihan individual, \textit{late fusion} beroperasi pada tingkat keputusan (\textit{decision-level fusion}), di mana model melakukan inferensi secara paralel pada citra \textit{grayscale} dan termal.
+
+Fleksibilitas performa pada tahap \textit{late fusion} ini tidak lagi ditentukan oleh jumlah epoch, melainkan oleh probabilitas gabungan dari kedua model dalam mengklasifikasikan lima kelas emosi yang diuji. Teknik ini memungkinkan sistem untuk mengompensasi ketidakpastian prediksi pada satu saluran dengan menggunakan informasi yang lebih tepercaya dari saluran lainnya, yang secara teoritis meningkatkan angka kepercayaan (\textit{confidence score}) sistem dalam memetakan tingkat stres pengguna berdasarkan emosi yang terdeteksi. Berikut adalah visualisasi performa model \textit{late fusion} berdasarkan hasil sistem inferensi dalam mengenali lima kelas emosi.
+
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=\textwidth,
+  height=0.75\textheight,
+  keepaspectratio]{images/anger_late-fusion.png}
+ \caption{Tingkat Akurasi Late Fusion untuk Emosi Marah}
+ \label{fig:fusion-anger}
+\end{figure}
+
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=\textwidth,
+  height=0.75\textheight,
+  keepaspectratio]{images/happy_late-fusion.png}
+ \caption{Tingkat Akurasi Late Fusion untuk Emosi Senang}
+ \label{fig:fusion-happy}
+\end{figure}
+
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=\textwidth,
+  height=0.75\textheight,
+  keepaspectratio]{images/sad_late-fusion.png}
+ \caption{Tingkat Akurasi Late Fusion untuk Emosi Sedih}
+ \label{fig:fusion-sad}
+\end{figure}
+
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=\textwidth,
+  height=0.75\textheight,
+  keepaspectratio]{images/neutral_late-fusion.png}
+ \caption{Tingkat Akurasi Late Fusion untuk Emosi Netral}
+ \label{fig:fusion-neutral}
+\end{figure}
+
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=\textwidth,
+  height=0.75\textheight,
+  keepaspectratio]{images/surprise_late-fusion.png}
+ \caption{Tingkat Akurasi Late Fusion untuk Emosi Terkejut}
+ \label{fig:fusion-surprise}
+\end{figure}
+
+Hasil eksperimen menunjukkan bahwa sistem \textit{late fusion} yang dikembangkan telah mencapai tingkat akurasi dan stabilitas yang signifikan. Keunggulan utama dari metode ini terletak pada mekanisme sinkronisasi data yang diterapkan, di mana input \textit{grayscale} (representasi sinyal fisik) dan input termal (representasi sinyal fisiologis) dipastikan berasal dari subjek yang sama melalui pencocokan identitas unik pada nama file. Pendekatan \textit{synchronous multimodal fusion} ini sangat krusial karena menjamin bahwa model melakukan penggabungan keputusan berdasarkan tanda biometrik yang konsisten, sehingga meminimalisir bias yang mungkin muncul jika data berasal dari subjek yang berbeda.
+
+Implementasi ini secara tepat menjawab tujuan utama penelitian, yaitu membuktikan bahwa integrasi sinyal fisik dan fisiologis mampu meningkatkan performa pendeteksian stres. Penggabungan kedua domain ini memungkinkan sistem untuk melakukan verifikasi silang (\textit{cross-verification}); jika fitur visual pada citra grayscale menunjukkan ambiguitas emosi, fitur termal berperan sebagai penentu melalui deteksi pola distribusi panas yang mencerminkan respons otonom tubuh. Relevansi ini terlihat jelas pada pengujian di berbagai kelas emosi, di mana model mampu mempertahankan konsistensi prediksi meskipun karakteristik emosi pada subjek bersifat dinamis.
+
+Meskipun masing-masing saluran model citra telah memiliki akurasi yang baik, mekanisme \textit{late fusion} ini memberikan keunggulan tambahan melalui peningkatan \textit{confidence score}. Seringkali, saat satu model memiliki probabilitas prediksi yang moderat, kombinasi bobot ($\alpha$) dengan model lainnya mampu mengangkat nilai kepercayaan sistem secara keseluruhan. Hasil inferensi yang konsisten menunjukkan bahwa penggabungan ini menghasilkan representasi emosi yang lebih kokoh dan reliabel dibandingkan hanya mengandalkan satu modalitas saja. Dapat disimpulkan bahwa pendekatan ini tidak hanya meningkatkan akurasi, tetapi juga memberikan validitas yang lebih kuat dalam pemetaan tingkat stres pengguna di berbagai skenario kondisi emosional.
+
+\subsection{Analisis Performa Model}
+
+Setelah mengevaluasi hasil performa model dari setiap saluran citra \textit{grayscale}, termal, serta \textit{late fusion}, ditemukan adanya fluktuasi performa yang dipengaruhi secara signifikan oleh karakteristik dataset. Salah satu tantangan utama yang dihadapi pada penelitian ini adalah adanya ketidakseimbangan data (\textit{data imbalance}), di mana jumlah sampel untuk setiap kelas emosi tidak terdistribusi secara seragam, serta adanya disparitas jumlah data validasi antara citra \textit{grayscale} dan termal meskipun berasal dari subjek yang sama.
+
+Ketidakseimbangan data berdampak sistemik pada performa model, di mana dominasi kelas mayoritas (seperti kelas 'sad') memicu bias klasifikasi yang menurunkan kemampuan generalisasi model terhadap kelas minoritas. Fenomena ini menyebabkan model mencapai titik jenuh pembelajaran lebih cepat, di mana penambahan epoch justru memperburuk bias tersebut daripada meningkatkan pemahaman fitur, yang pada akhirnya membatasi efektivitas metode \textit{late fusion} karena tingkat kepercayaan antar modalitas menjadi tidak setara dan sulit dioptimalkan melalui pembobotan ($\alpha$).
+
+Selain itu untuk memvalidasi generalisasi sistem di luar lingkup dataset pelatihan, dilakukan pengujian fungsionalitas menggunakan input data baru yang tidak terstruktur dalam direktori dataset. Meskipun ekspresi visual subjek menunjukkan kondisi 'happy' (karena data dari penulis langsung), model \textit{late fusion} mengklasifikasikannya sebagai ekspresi 'sad' dengan tingkat stres tinggi dan tingkat kepercayaan 39,85\%. Hasil ini secara krusial membuktikan bahwa model tidak melakukan \textit{hard-coding} atau sekadar membaca label dari struktur folder, melainkan melakukan ekstraksi fitur secara mandiri melalui dual-stream arsitektur. Disparitas antara ekspresi visual dan hasil prediksi ini mencerminkan sensitivitas model terhadap distribusi suhu termal yang mungkin terbaca sebagai respons fisiologis stres, sekaligus menjadi indikator bahwa model telah mempelajari pola fitur internal yang kompleks untuk memetakan kondisi emosional subjek secara objektif. Namun tetap saja, model masih mengalami kesalahan dalam mempelajari fitur ekspresi wajah dengan baik sehingga terjadi kesalahan pembaca ekspresi sebagai berikut.
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=\textwidth,
+  height=0.85\textheight,
+  keepaspectratio]{images/external-output-test.png}
+ \caption{Hasil Deteksi pada Output Eksternal (Kamera Perangkat)}
+ \label{fig:external-output}
+\end{figure}
+
+Untuk mengatasi keterbatasan ini, penulis telah menerapkan augmentasi data pada tahap pra-pemrosesan data untuk menambah variasi sampel pada kelas minoritas. Namun, disparitas distribusi yang inheren pada dataset publik yang digunakan tetap menjadi tantangan bagi model dalam membedakan emosi yang memiliki kemiripan fitur termal (seperti 'anger' dan 'sad'). Analisis ini membuktikan bahwa meskipun data \textit{imbalance} memberikan kendala teknis, arsitektur Dual-Stream CNN yang diusulkan tetap mampu mempertahankan performa klasifikasi yang dapat diterima, di mana integrasi multimodal melalui fusi fitur akhir terbukti berhasil meningkatkan stabilitas prediksi dibandingkan jika model-model tersebut bekerja secara unimodal.

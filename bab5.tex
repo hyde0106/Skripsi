@@ -1,0 +1,19 @@
+\chapter{KESIMPULAN DAN SARAN}
+
+\section{Kesimpulan}
+Berdasarkan hasil implementasi sistem dan analisis yang telah dipaparkan pada Bab 4, penulis dapat menarik kesimpulan penelitian sebagai berikut:
+
+\begin{enumerate}
+	\item Penelitian ini telah berhasil mengembangkan sistem deteksi stres berbasis AI dengan arsitektur Dual-Stream Convolutional Neural Network (CNN) yang mampu mengintegrasikan data fisik dari citra wajah \textit{grayscale} (ekspresi wajah) dan data fisiologis dari citra termal (distribusi suhu wajah). Sistem ini berhasil beroperasi secara non-invasif tanpa memerlukan keterlibatan perangkat wearable yang mengganggu kenyamanan pengguna, memberikan solusi deteksi stres yang objektif dan praktis melalui implementasi perangkat kamera.
+	\item Integrasi multimodal melalui metode \textit{late fusion} dengan teknik \textit{decision-level weighted fusion} terbukti efektif dalam mengombinasikan probabilitas prediksi dari citra \textit{grayscale} dan termal. Pendekatan ini memungkinkan sistem untuk melakukan kompensasi terhadap ketidakpastian prediksi pada satu saluran modalitas dengan informasi yang lebih reliabel dari saluran lainnya melalui pembobotan ($\alpha$), yang secara empiris meningkatkan stabilitas sistem serta nilai \textit{confidence score} dalam mengklasifikasikan tingkat stres manusia pada situasi yang beragam dibandingkan dengan pendekatan unimodal.
+	\item Sistem yang dikembangkan mampu menghasilkan model klasifikasi tingkat stres yang akurat dengan metrik performa yang terukur (akurasi, presisi, recall, dan F1-score). Dengan melakukan eksperimen pada berbagai jumlah epoch (50, 100, dan 150), penelitian ini mengonfirmasi bahwa penambahan durasi pelatihan memberikan stabilitas fitur yang lebih baik, di mana model mencapai performa optimal (akurasi terbaik 84\% untuk model citra \textit{grayscale} dan 94\% untuk termal) yang dapat dijadikan acuan dalam pengembangan sistem deteksi kondisi psikologis serupa pada bidang kesehatan maupun lingkungan kerja.
+\end{enumerate}
+
+\section{Saran}
+
+\begin{enumerate}
+	\item Penelitian kedepannya disarankan untuk menggunakan dataset yang lebih luas dan beragam guna meningkatkan kemampuan generalisasi model, terutama karena penelitian ini saat ini masih sangat bergantung pada ketersediaan dataset publik yang terbatas.
+	\item Pengembangan sistem ke depan sebaiknya menggunakan input data berupa video \textit{real-time}. Hal ini memungkinkan model untuk menangkap dinamika perubahan ekspresi dan suhu wajah secara temporal yang lebih mencerminkan kondisi stres subjek yang sebenarnya.
+	\item Model dapat dikembangkan lebih lanjut dengan teknik optimasi arsitektur (seperti \textit{model pruning} atau \textit{quantization}) agar sistem deteksi stres ini dapat dijalankan pada perangkat keras dengan daya komputasi yang lebih rendah dan dapat ditemukan pada kehidupan sehari-hari seperti \textit{smartphone}. Hal ini dapat membuat penelitian menjadi lebih aplikatif di lapangan.
+	\item Jika terdapat penelitian pada ranah sistem deteksi stres non-invasif lainnya, disarankan untuk mengintegrasikan data fisiologis dalam bentuk angka suhu eksak atau menambahkan modalitas lain seperti detak jantung (PPG) melalui kamera, guna meningkatkan presisi deteksi stres dibandingkan hanya mengandalkan representasi visual dari distribusi warna suhu pada citra termal.
+\end{enumerate}

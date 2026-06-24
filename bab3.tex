@@ -1,41 +1,239 @@
-\chapter{PERANCANGAN SISTEM}
+\chapter{METODE DAN PERANCANGAN SISTEM DETEKSI STRES}
 
-\section{Gambaran Umum Sistem}
-(iya nanti ya)
+\section{Pendekatan Penelitian}
+Penelitian ini menggunakan pendekatan kuantitatif, yang didefinisikan sebagai metode untuk menguji teori-teori tertentu dengan cara meneliti hubungan antar variabel yang diukur dengan instrumen sehingga data yang berupa angka dapat dianalisis berdasarkan prosedur statistik atau komputasi~\cite{ref19}. Pendekatan ini sangat relevan dengan karakteristik pengembangan kecerdasan buatan, di mana seluruh proses analisis dilakukan dengan mengolah data numerik dalam bentuk nilai intensitas piksel dari citra wajah \textit{grayscale} dan termal yang diperoleh dari dataset publik.
 
-\subsection{iyah}
-(iya)
-
-\section{Desain Arsitektur Sistem}
-(iya)
+Data tersebut akan diproses menggunakan metode komputasi berbasis \textit{deep learning} untuk menghasilkan model deteksi stres yang tidak dinilai secara subjektif melalui parameter terukur seperti nilai akurasi, presisi, dan metrik evaluasi lainnya. Dengan demikian, hasil penelitian ini diharapkan dapat memberikan kesimpulan yang valid dan dapat dipertanggungjawabkan berdasarkan performa matematis model yang dikembangkan.
 
 \section{Alur Penelitian}
-(iya nanti ya)
-
-\section{Arsitektur Sistem yang Diusulkan}
-(iya)
-
-\section{Spesifikasi Perangkat}
-Sistem ini dibuat dan diuji menggunakan perangkat laptop dengan spesifikasi berikut:
-\begin{table}[H]
+Penelitian dilakukan dengan merancang, melatih, dan menguji model kecerdasan buatan berbasis \textit{deep learning} pada data multimodal yang mencakup ekspresi wajah dan suhu wajah dari citra termal.
+\begin{figure}[H]
 	\centering
-	\caption{Spesifikasi Perangkat Utama}
-	\begin{tabular}{ll}
-		\toprule
-		\textbf{Komponen} & \textbf{Spesifikasi} \\
-		\midrule
-		CPU             & Intel Core i7-14650HX \\
-		GPU             & NVIDIA GeForce RTX 4060 Laptop GPU (8GB, 140W TGP) \\
-		RAM             & 32 GB DDR5 (31.7 GB usable) \\
-		Penyimpanan     & 1 TB PCIe Gen4 SSD \\
-		Sistem Operasi  & Windows 11 Home \\
-		Memori GPU      & \begin{tabular}[t]{@{}l@{}} 
-			Approx. Total: 24192 MB \\ 
-			Display Memory: 7957 MB \\ 
-			Shared Memory: 16235 MB 
-		\end{tabular} \\
-		\bottomrule
-	\end{tabular}
+	\includegraphics[height=1\textwidth]{images/alur-penelitian-skripsi.png}
+	\caption{Skema Alur Penelitian}
+	\label{fig:system-architecture}
+\end{figure}
+
+Tahapan yang akan dilakukan pada penelitian ini meliputi:
+\begin{enumerate}
+	\item Pengumpulan dataset dari sumber publik yang berisi citra wajah berwarna grayscale dan termal dengan label emosi manusia.
+	\item Pra-pemrosesan data, termasuk normalisasi, augmentasi citra, dan ekstraksi fitur dari masing-masing modalitas untuk membersihkan dan meningkatkan kualitas citra.
+	\item \textit{Label Encoding}, yaitu proses untuk meng-transformasikan label emosi dari tiap dataset citra menjadi tiga kelas stres (rendah/sedang/tinggi). Pada proses ini, jumlah label emosi yang digunakan harus setara untuk menghindari ketidakseimbangan data yang dapat mempengaruhi metrik evaluasi model.
+	\item Pembangunan model, di mana ekspresi wajah pada citra grayscale maupun termal diproses menggunakan model \textit{Deep Learning: Convolutional Neural Network} (CNN) untuk mengekstraksi fitur spasial dan mengenali pola distribusi suhu yang berkorelasi dengan stres. Disini digunakan model dual-stream CNN karena terdapat dua citra yang berbeda, yaitu citra grayscale untuk sinyal fisik dan citra termal yang berperan sebagai sinyal fisiologis. Pendekatan Dual-Stream CNN ini digunakan agar setiap modalitas data dapat diekstrak fiturnya secara optimal dan independen, sehingga terdapat penggunaan metode feature fusion setelahnya.
+	\item \textit{Late Fusion}, yaitu penggabungan hasil ekstraksi fitur dari kedua modalitas menggunakan menggunakan rumus matematika \textit{concatenation} (lihat rumus 2.2). Metode penggabungan fitur yang diterapkan adalah \textit{late fusion} karena dilakukan pada tahap finalisasi model.
+	\item \textit{Fully Connected Layer}, lapisan tersembunyi pada model yang berfungsi untuk mempelajari dan mencari hubungan antar fitur yang diekstrak dari setiap citra.
+	\item Lapisan output akan menjadi bukti dari hasil belajar lapisan FC sebelumnya dengan menampilkan hasil klasifikasi tingkat stres yang dibaca oleh model.
+	\item Penyimpulan hasil penelitian berdasarkan output klasifikasi tingkat stres dan metrik performa model yang diperoleh untuk melihat apakah hasil model lebih akurat daripada penelitian unimodal.
+\end{enumerate}
+
+\section{Metode Pengumpulan Data}
+Data yang digunakan dalam penelitian ini berasal dari dataset publik yang tersedia di repositori penelitian, salah satunya seperti Kaggle. Penelitian ini menggunakan dua modalitas data yaitu sinyal fisik (citra \textit{grayscale}) dan sinyal fisiologis (citra termal), dan dengan alasan tersebut penulis mencari dataset publik yang telah mencakup kedua modalitas data dari satu sumber dataset yang sama pula.
+% \begin{enumerate}
+% 	\item Citra wajah \textit{grayscale} yang menggambarkan ekspresi dari emosi yang dialami oleh suatu individu~\cite{ref5}. Dataset ini terbagi menjadi dua bagian, yaitu untuk pelatihan (\textit{training}) dan validasi (\textit{validation}) dengan masing-masing bagiannya mencakup data beberapa emosi utama manusia, yaitu marah, senang, jijik, takut, netral, sedih, dan kaget. Untuk jumlah dari setiap data emosi manusia dapat dilihat pada tabel 3.1 sebagai berikut.
+
+% \begin{table}[htbp]
+%     \centering
+% 	\caption{Jumlah Dataset Kaggle untuk Citra \textit{Grayscale}}
+%     \label{tab:contoh}
+%     \begin{tabular}{lcr} % l=left, c=center, r=right
+%         \toprule
+%         \textbf{Tipe Emosi} & \textbf{Pelatihan} & \textbf{Validasi} \\
+%         \midrule
+%         Marah & 3993 & 960 \\
+%         Jijik & 436 & 111 \\
+% 		Takut & 4103 & 1018 \\
+% 		Senang & 7164 & 1825 \\
+% 		Netral & 4982 & 1216 \\
+% 		Sedih & 4938 & 1139 \\
+% 		Kaget & 3205 & 797 \\
+%         \bottomrule
+%     \end{tabular}
+% \end{table}
+% Jumlah keseluruhan dataset \textit{grayscale} per bagiannya adalah 28821 foto untuk data pelatihan dan 7066 foto untuk data validasi.
+
+% 	\item Citra wajah termal yang memvisualisasikan wajah suatu individu berdasarkan pola distribusi panas di sekitar area wajahnya karena diambil melalui kamera infrared, tepatnya kamera UNI-T UTi165A~\cite{ref6}. Terdapat total 6823 foto untuk dataset termal, dimana pembagian datanya terbagi menjadi tiga bagian:
+% 	\begin{enumerate}
+% 		\item [a.] Bagian emosi wajah (\textit{facial emotions}) dengan total 2485 foto, yang juga sudah diklasifikasikan ke beberapa emosi manusia seperti marah, senang, natural atau netral, sedih, dan kaget.
+% 		\item [b.] Bagian rekognisi wajah (\textit{facial recognition}) dengan total 2054 foto.
+% 		\item [c.] Bagian deteksi wajah (\textit{face detection}) dengan total 2284 foto.
+% 	\end{enumerate}
+
+% 	Ketiga bagian data ini sudah terbagi menjadi beberapa tipe termal seperti \textit{ice blue, iron, rainbow, red hot,} dan \textit{white hot}. Tipe termal yang dimaksud menunjukkan perbedaan palet warna, sudut pandang gambar (\textit{angle}), tingkat pembesaran (\textit{zoom level}), dan rentang temperatur yang berbeda, yang tentunya akan mempengaruhi pola distribusi panas pada wajah.
+
+	Dataset publik dari situs Kaggle bernama 'Emotion Yolo Augmentation'~\cite{ref20} ini telah mencakup dataset citra visual (RGB) dan termal dengan jumlah yang berbeda-beda untuk setiap folder pelatihan (\textit{train}), testing, serta validasi. Spesifikasi jumlah dataset per folder untuk citra termal dapat dilihat pada kedua tabel pendataan sebagai berikut.
+
+	\begin{table}[H]
+    \centering
+    \caption{Jumlah Dataset Kaggle untuk Citra Termal}
+    \label{tab:dataset-termal}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Tipe Emosi} & \textbf{Pelatihan} & \textbf{Validasi} & \textbf{Test} \\
+        \midrule
+        Marah  & 1132 & 62  & 77  \\
+        Senang & 1159 & 132 & 134 \\
+        Netral & 1091 & 10  & 14  \\
+        Sedih  & 1063 & 143 & 128 \\
+        Kaget  & 1031 & 42  & 45  \\
+        \bottomrule
+    \end{tabular}
+	\end{table}
+
+	Selanjutnya adalah pendataan dataset untuk citra RGB pada dataset yang sama. Kedua dataset citra ini memiliki perbedaan jumlah yang cukup signifikan di bagian folder data pelatihan.
+
+	\begin{table}[H]
+    \centering   
+	\caption{Jumlah Dataset Kaggle untuk Citra RGB}
+    \label{tab:dataset-rgb}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Tipe Emosi} & \textbf{Pelatihan} & \textbf{Validasi} & \textbf{Test} \\
+        \midrule
+        Marah & 623 & 62 & 77 \\
+		Senang & 621 & 132 & 134 \\
+		Netral & 550 & 10 & 14 \\
+		Sedih & 606 & 143 & 128 \\
+		Kaget & 591 & 42 & 45 \\
+        \bottomrule
+    \end{tabular}
+	\end{table}
+
+	Pada tabel 3.1 dan 3.2 di atas, dapat dilihat total data pelatihan RGB berjumlah 2232 foto dan data pelatihan termal berjumlah 5476 foto. Untuk kedua tipe data lainnya, kedua citra ini memiliki jumlah data yang sama dimana data validasinya berjumlah 478 foto dan data testing berjumlah 480 foto. Penulis menggunakan data validasi citra termal dari folder validasi yang memang telah mencakup hasil \textit{shifting} ataupun \textit{rotating} pada citra setiap subjek yang tercatat, sehingga membuat datanya menjadi lebih banyak dari data validasi citra RGB yang memang masih sesuai dengan jumlah dan bentuk normal datanya (tidak melibatkan augmentasi data).
+
+Pengumpulan data dilakukan dengan mengambil data yang sudah ada sebelumnya tanpa melibatkan pengambilan data primer dari subjek manusia secara langsung oleh penulis. Proses pemilihan dataset dilakukan berdasarkan kelengkapan label (klasifikasi), ukuran data, dan relevansi data terhadap topik deteksi stres.
+
+\section{Pra-pemrosesan Data}
+Sebelum masuk dalam proses pelatihan dan testing model AI yang dibangun, terdapat salah satu tahapan penting yang harus dilakukan, yaitu tahapan pra-pemrosesan data. Pra-pemrosesan data merupakan tahapan krusial dalam siklus pengembangan model DL yang bertujuan untuk mengubah data citra mentah menjadi format yang optimal bagi proses pelatihan model. Mengingat penelitian ini menggunakan data multimodal (citra \textit{grayscale} dan termal), pra-pemrosesan dilakukan untuk memastikan konsistensi data dan mempercepat proses konvergensi saat model mempelajari fitur-fitur stres~\cite{ref1}. Langkah pertama yang dilakukan adalah resizing, di mana seluruh citra input diseragamkan dimensinya menjadi ukuran piksel yang ditetapkan, dan pada kasus penelitian ini ukurannya diubah menjadi 48 x 48 piksel. Penyeragaman ini diperlukan karena lapisan konvolusi pada arsitektur CNN membutuhkan ukuran input yang tetap untuk melakukan operasi matriks secara konsisten.
+
+Selanjutnya, dilakukan proses normalisasi dengan mengubah rentang nilai intensitas piksel yang awalnya 0–255 menjadi rentang 0–1. Secara teknis, hal ini dilakukan dengan membagi setiap nilai piksel dengan 255. Normalisasi berfungsi untuk mencegah terjadinya lonjakan gradien (\textit{gradient explosion}) selama proses \textit{backpropagation} dan membantu model DL dalam mempelajari fitur secara lebih stabil~\cite{ref11}. Selain itu, penulis juga menerapkan teknik augmentasi data pada citra training, seperti rotasi kecil dan pergeseran horizontal. Teknik ini bertujuan untuk memperkaya variasi dataset secara sintetis, sehingga model memiliki kemampuan generalisasi yang lebih baik dan terhindar dari kondisi \textit{overfitting}. Seluruh tahapan pra-pemrosesan ini dilakukan secara otomatis menggunakan pustaka TensorFlow sebelum data dimasukkan ke dalam proses kerja stream masing-masing modalitas pada arsitektur Dual-Stream CNN yang dibangun.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[height=1\textwidth]{images/preprocessing-data.png}
+	\caption{Skema Pra-pemrosesan Data}
+	\label{fig:preprocessing-architecture}
+\end{figure}
+
+\section{\textit{Label Encoding}}
+\textit{Label Encoding} merupakan teknik pemrosesan data dalam ranah pembelajaran mesin yang berfungsi untuk mengkonversi nilai data yang bersifat kategorik menjadi label numerik (seperti representasi angka 0, 1, 2, dan sebagainya)~\cite{ref23}. Terdapat dua tipe \textit{label encoding}, yaitu data nominal dengan variasi kategori yang tidak teratur (contoh: warna, jenis hewan) dan data ordinal dengan kategori yang memiliki urutan teratur seperti tingkat kepuasan pengguna (rendah, sedang, tinggi). Hasil akhir yang diharapkan dari penelitian ini adalah pengelompokkan tingkatan stres berdasarkan emosi manusia, dimana emosi tersebut dideteksi dari ekspresi wajah manusia yang terbaca oleh model. Penelitian ini dapat dipastikan termasuk dalam \textit{label encoding} tipe data ordinal karena kelas emosi diklasifikasikan berdasarkan tingkatan stres yang terbaca.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth, height=0.75\textheight, keepaspectratio]{images/label-encoding.png}
+	\caption{Metode \textit{Label Encoding}}
+	\label{fig:label-encoding}
+\end{figure}
+
+\section{Arsitektur Dual-Stream CNN}
+Arsitektur \textit{Dual-Stream Convolutional Neural Network} (CNN) merupakan desain jaringan saraf dalam yang menggunakan dua jalur pemrosesan paralel untuk mengekstraksi fitur dari dua modalitas input yang berbeda secara bersamaan~\cite{ref11}. Dalam penelitian ini, stream pertama didedikasikan untuk memproses citra wajah grayscale, sedangkan stream kedua didedikasikan untuk citra wajah termal. 
+
+Penerapan arsitektur dual-stream sangat berhubungan dengan karakteristik data dalam deteksi stres berbasis data multimodal, terutama pada penelitian yang sedang dilakukan karena model dapat mempelajari pola spasial dari kedua sinyal modalitas yang digunakan secara independen tanpa risiko hilangnya informasi unik dari salah satu modalitas di lapisan awal. Berikut adalah arsitektur dari model dual-stream CNN secara rinci.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth,
+		height=0.85\textheight,
+		keepaspectratio]{images/arsitektur-dual-stream.png}
+	\caption{Arsitektur Dual-Stream CNN}
+	\label{fig:dualstream-architecture}
+\end{figure}
+
+Langkah yang dilakukan adalah sebagai berikut:
+\begin{enumerate}
+	\item Input layer
+	
+	Model menerima dua input secara simultan. Input di stream pertama berupa citra grayscale berukuran 48 x 48 x 1 piksel, dan input di stream kedua yang berupa citra termal juga memiliki ukuran yang sama.
+	\item Ekstraksi fitur
+	
+	Setiap stream terdiri dari serangkaian blok konvolusi, dan setiap blok dirancang untuk mengekstraksi fitur dari yang paling sederhana hingga yang kompleks [12]. Bagian ini merupakan tahapan dari arsitektur utama CNN, yang tahapannya adalah sebagai berikut:
+	\begin{enumerate}
+		\item [a.] Menggunakan lapisan konvolusi dengan sejumlah filter (64/128/256) untuk mendeteksi tepi ekspresi pada citra grayscale dan gradien suhu pada citra termal.
+		\item [b.] Batch normalisasi untuk menstabilkan proses training dan mempercepat konvergensi model. 
+		\item [c.] Mereduksi dimensi spasial citra pada kedua modalitas sembari mempertahankan fitur yang paling menonjol menggunakan \textit{maxpooling}.
+		\item [d.] Mencegah terjadinya overfitting dengan mematikan sebagian neuron secara acak selama proses training model menggunakan \textit{dropout}.
+	\end{enumerate}
+	\item \textit{Flattening}
+	
+	Setelah melewati blok konvolusi terakhir, peta fitur dari masing-masing stream akan diratakan atau \textit{flattened} menjadi vektor fitur satu dimensi yang mewakili karakteristik unik masing-masing modalitas.
+	\item Layer fusi fitur (\textit{late fusion})
+	
+	Tahap ini adalah inti dari penggabungan data. Vektor fitur dari stream citra \textit{grayscale} dan termal digabungkan menjadi satu vektor gabungan menggunakan operasi \textit{concatenation}.
+	\item Layer \textit{Fully Connected} (FC)
+	
+	Vektor gabungan tersebut dimasukkan ke dalam lapisan Dense (misal, 512 neuron). Di sini, model mempelajari hubungan fungsional antara fitur ekspresi dan fitur termal untuk membuat keputusan klasifikasi akhir.
+	\item Layer klasifikasi (output)
+	
+	Lapisan terakhir menggunakan fungsi aktivasi \textit{Softmax} untuk menghasilkan probabilitas klasifikasi ke dalam tiga tingkat stres yaitu rendah, sedang, dan tinggi.
+\end{enumerate}
+
+\section{\textit{Transfer Learning}}
+Penelitian ini menggunakan metode \textit{transfer learning}, tepatnya pada model pengujian citra termal. \textit{Transfer Learning} merupakan teknik pembelajaran mesin dimana sebuah model yang telah dilatih dengan satu tugas digunakan kembali sebagai model dasar (\textit{base model}) untuk melatih tugas baru, dengan kondisi tugas baru ini masih berhubungan dengan tugas pertama atau jika data untuk tugas kedua jumlahnya terbatas. Penelitian yang didalami oleh penulis memenuhi kedua kondisi ini, dimana tujuan kedua model dengan citra yang berbeda itu tetap konsisten, yaitu untuk mendeteksi emosi dari ekspresi wajah manusia serta mengklasifikasikan lima kelas emosi ini ke tiga tingkatan stres.
+
+% \section{\textit{Ensemble Learning}}
+% \textit{Ensemble Learning} 
+
+\section{Skenario Pengujian}
+Tahap pengujian merupakan langkah penting untuk memvalidasi performa model yang telah dibangun serta mengukur tingkat keberhasilan sistem dalam melakukan klasifikasi stres. Dalam penelitian ini, pengujian dirancang menggunakan tiga skenario eksperimen yang berbeda. Tujuan dari pembagian skenario ini adalah untuk melakukan analisis perbandingan antara performa data tunggal (unimodal) dengan data gabungan (multimodal), sehingga efektivitas dari penggunaan arsitektur Dual-Stream CNN dapat dibuktikan.
+
+Berikut adalah detail dari ketiga skenario pengujian yang akan dilakukan:
+\begin{enumerate}
+	\item Skenario 1 (pengujian model pada citra \textit{grayscale})
+	
+	Model AI diuji dengan menggunakan data citra wajah grayscale. Skenario ini bertujuan untuk mengetahui sejauh mana fitur fisik berupa ekspresi wajah dapat merepresentasikan tingkat stres seseorang tanpa adanya intervensi dari fitur fisiologis citra termal.
+	\item Skenario 2 (pengujian model pada citra termal)
+	
+	Seperti di skenario pertama, model AI juga diuji tetapi menggunakan data citra termal wajah. Skenario ini bertujuan untuk melihat efektivitas fitur fisiologis (gradien suhu permukaan kulit) dalam mendeteksi stres secara mandiri. Pengujian ini berfungsi sebagai baseline atau pembanding untuk model utama.
+	\item Skenario 3 (pengujian model dengan arsitektur \textit{dual-stream})
+	
+	Skenario ini merupakan pengujian utama dalam penelitian ini. Model AI diuji dengan memasukkan citra grayscale dan citra termal secara simultan melalui arsitektur Dual-Stream CNN. Fitur dari kedua modalitas tersebut digabungkan menggunakan metode \textit{late fusion}. Skenario ini diharapkan dapat menghasilkan nilai akurasi yang lebih tinggi dan lebih stabil karena model mendapatkan konteks informasi yang lebih kaya dari sisi fisik maupun fisiologis~\cite{ref1}.
+\end{enumerate}
+
+Ketiga skenario di atas akan dievaluasi dan dibandingkan berdasarkan metrik performa yang telah ditentukan sebelumnya, yaitu \textit{akurasi, presisi, recall}, dan \textit{F1-Score}. Dengan membandingkan hasil dari ketiga skenario ini, penulis dapat menarik kesimpulan mengenai kontribusi masing-masing modalitas dan membuktikan bahwa integrasi citra wajah serta termal melalui proses fusi fitur dapat meminimalisir kekurangan dan kesalahan klasifikasi tingkatan stres yang mungkin terjadi pada sistem \textit{unimodal}.
+
+\section{Kebutuhan Hardware dan Software}
+
+Lingkungan komputasi yang memadai sangat diperlukan untuk memastikan proses pelatihan dan pengujian model \textit{dual-stream} CNN dapat berjalan dengan efisien dan lancar~\cite{ref16}. Spesifikasi perangkat keras dan perangkat lunak yang digunakan dalam penelitian ini disajikan pada Tabel~\ref{tab:hardware} dan Tabel~\ref{tab:software}. Penggunaan spesifikasi tersebut bertujuan untuk meminimalisir waktu pelatihan model dan menghindari kendala teknis seperti \textit{memory exhaustion} (kehabisan RAM) yang dapat terjadi selama proses pelatihan model AI.
+
+\begin{table}[H]
+    \centering
+    \caption{Spesifikasi Perangkat Keras}
+    \label{tab:hardware}
+    \begin{tabularx}{\textwidth}{lX}
+        \toprule
+        \textbf{Komponen} & \textbf{Spesifikasi} \\
+        \midrule
+        CPU & Intel(R) Xeon(R) CPU @ 2.20GHz \\
+        GPU & NVIDIA Tesla T4 \\
+        RAM & 12.7 GB -- 13 GB \\
+        Penyimpanan & 78 GB -- 100 GB \\
+        Konektivitas & Koneksi internet dan \textit{web browser} yang stabil \\
+        \bottomrule
+    \end{tabularx}
 \end{table}
 
-\section{Metode Pengujian Sistem}
+\begin{table}[H]
+    \centering
+    \caption{Spesifikasi Perangkat Lunak}
+    \label{tab:software}
+    \begin{tabularx}{\textwidth}{lX}
+        \toprule
+        \textbf{Software} & \textbf{Fungsi} \\
+        \midrule
+        Anaconda Navigator & Antarmuka utama untuk mengelola lingkungan pengembangan dan menjalankan Jupyter Notebook. \\
+        
+        Jupyter Notebook & Lingkungan pengembangan utama untuk implementasi, pelatihan, dan pengujian model AI. \\
+        
+        TensorFlow & \textit{Framework} utama dalam pembangunan dan pelatihan arsitektur CNN. \\
+        
+        OpenCV & Digunakan pada tahap pra-pemrosesan citra (\textit{preprocessing}). \\
+        
+        NumPy & Komputasi numerik dan manipulasi matriks citra. \\
+        
+        Matplotlib / Seaborn & Visualisasi data, grafik pelatihan model, dan hasil metrik evaluasi. \\
+        
+        Pandas & Manajemen dataset dan penyajian tabel metrik evaluasi. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Pemilihan Anaconda Navigator dan Jupyter Notebook sebagai lingkungan pengembangan didasarkan pada kemudahan pengelolaan dependensi dan integrasi dengan berbagai \textit{library} AI yang digunakan dalam penelitian ini. Selain itu, penggunaan TensorFlow, OpenCV, NumPy, Matplotlib, Seaborn, dan Pandas memungkinkan proses pengembangan model, pengolahan data citra, serta evaluasi performa model dilakukan secara terintegrasi dan efisien~\cite{ref18}.

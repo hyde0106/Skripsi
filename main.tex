@@ -5,14 +5,24 @@
 \usepackage{setspace}
 \usepackage{geometry}
 \usepackage{graphicx}
+\usepackage{multirow}
 \usepackage{hyperref}
 \hypersetup{hidelinks}
 \usepackage{times}
+\usepackage{listings}
+\usepackage{tabularx}
+\usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage{fancyhdr}
 \usepackage{indentfirst}
 \usepackage{float}
 \usepackage{caption}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[nottoc]{tocbibind}
+\usepackage{pgfplots}
+\usepackage{subcaption}
+\pgfplotsset{compat=1.18}
 
 \usepackage{booktabs}
 \setcounter{secnumdepth}{4}
@@ -42,6 +52,16 @@
 	\renewcommand{\footrulewidth}{0pt}
 }
 
+% styling listing
+\lstset{
+    basicstyle=\ttfamily\small,
+    frame=single,
+    breaklines=true,
+    columns=fullflexible,
+    backgroundcolor=\color{gray!10},
+    showstringspaces=false
+}
+
 % alias lama
 \makeatletter
 \let\ps@uiroman\ps@uiFooter
@@ -60,10 +80,11 @@
 
 % Heading style BAB & subbab
 \usepackage{titlesec}
-\renewcommand{\contentsname}{Daftar Isi}
-\renewcommand{\listfigurename}{Daftar Gambar}
-\renewcommand{\listtablename}{Daftar Tabel}
-\renewcommand{\bibname}{Daftar Pustaka}
+\renewcommand{\contentsname}{DAFTAR ISI}
+\renewcommand{\listfigurename}{DAFTAR GAMBAR}
+\renewcommand{\listtablename}{DAFTAR TABEL}
+\renewcommand{\lstlistlistingname}{DAFTAR POTONGAN KODE}
+\renewcommand{\bibname}{DAFTAR PUSTAKA}
 \renewcommand{\chaptername}{BAB}
 \renewcommand\thesubsubsection{\thesubsection.\arabic{subsubsection}}
 \titleformat{\subsubsection}
@@ -105,6 +126,8 @@
 	\listoffigures
 	\clearpage
 	\listoftables
+	\clearpage
+	\lstlistoflistings
 	
 	% ========== Bagian Isi ==========
 	\clearpage
